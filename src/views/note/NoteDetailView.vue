@@ -1,5 +1,5 @@
 <template>
-  <div class="note-detail">
+  <div class="note-detail" :class="{ 'is-ai-answer': isAiAnswer }">
     <!-- 顶部返回栏（参考 Gblox 帖子详情 appbar） -->
     <div class="appbar">
       <el-icon class="back" @click="goBack"><ArrowLeft /></el-icon>
@@ -35,7 +35,7 @@
 
     <div v-loading="loading" class="preview-body">
       <el-empty v-if="!loading && pages.length === 0" description="该笔记没有可预览的内容" />
-      <div v-else-if="currentPageData" class="page-content">
+      <div v-else-if="currentPageData" class="page-content" :class="{ 'is-ai-answer': isAiAnswer }">
         <!-- 页面总览（笔记截图） -->
         <div v-if="currentPageData.thumbnail" class="thumb-wrap">
           <el-image
@@ -154,6 +154,8 @@ const router = useRouter()
 
 const fileId = computed(() => String(route.params.fileId || ''))
 const fileName = computed(() => String(route.query.name || ''))
+/** AI 回答笔记标题以“答：”开头；这类页面按宽度铺满，不按高度缩窄。 */
+const isAiAnswer = computed(() => /^答[：:]/.test(fileName.value.trim()))
 
 const loading = ref(false)
 const exporting = ref(false)
@@ -470,6 +472,29 @@ watch(
   max-width: 100%;
   max-height: calc(100vh - 300px);
   min-height: 320px;
+}
+/* AI 回答页：让 2880×1800 页面铺满预览宽度，按宽高比自然向下滚动，
+   不再受 max-height 限制而缩成一块小图。 */
+.page-content.is-ai-answer .thumb-wrap,
+.page-content.is-ai-answer .thumb-img {
+  width: 100%;
+  max-width: 100%;
+}
+.page-content.is-ai-answer .thumb-img :deep(img) {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  object-fit: contain;
+}
+/* 手机上让 AI 回答页贴边显示，真正按屏幕宽度铺满。 */
+.note-detail.is-ai-answer .preview-body {
+  padding: 0;
+  overflow-x: hidden;
+}
+.page-content.is-ai-answer {
+  width: 100%;
+  max-width: 100%;
 }
 /* 页内插入图片：水平滚动小图 */
 .originals-block {
