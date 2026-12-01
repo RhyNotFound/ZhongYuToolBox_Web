@@ -1,19 +1,20 @@
 /**
- * 把 AI 回答渲染成 A4 比例的图片页，复用现有 PDF/图片笔记上传链路。
- * 中文字体使用系统字体，避免 jsPDF 默认字体缺少汉字。
+ * 把 AI 回答渲染成笔记单页画布尺寸（2880×1800）的图片页，
+ * 复用现有 PDF/图片笔记上传链路。中文字体使用系统字体。
  */
 import type { PdfPageImage } from './pdf'
 import { answerPlainText } from './noteAssistant'
+import { NOTE_CANVAS } from './noteCanvas'
 
-const PAGE_WIDTH = 1240
-const PAGE_HEIGHT = 1754
-const MARGIN_X = 92
-const MARGIN_TOP = 96
-const MARGIN_BOTTOM = 96
-const BODY_FONT = '28px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif'
-const HEADING_FONT = '36px "Microsoft YaHei", "Segoe UI", sans-serif'
-const META_FONT = '20px "Segoe UI", "Microsoft YaHei", sans-serif'
-const LINE_HEIGHT = 44
+const PAGE_WIDTH = NOTE_CANVAS.width
+const PAGE_HEIGHT = NOTE_CANVAS.height
+const MARGIN_X = 180
+const MARGIN_TOP = 120
+const MARGIN_BOTTOM = 120
+const BODY_FONT = '52px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif'
+const HEADING_FONT = '68px "Microsoft YaHei", "Segoe UI", sans-serif'
+const META_FONT = '30px "Segoe UI", "Microsoft YaHei", sans-serif'
+const LINE_HEIGHT = 80
 
 function wrapText(context: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const lines: string[] = []
@@ -58,21 +59,21 @@ function drawPageHeader(
   context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
   context.fillStyle = '#705776'
   context.font = META_FONT
-  context.fillText(pageNumber === 1 ? 'AI 笔记助手' : 'AI 笔记助手（续）', MARGIN_X, 58)
+  context.fillText(pageNumber === 1 ? 'AI 笔记助手' : 'AI 笔记助手（续）', MARGIN_X, 74)
   context.fillStyle = '#29242d'
   context.font = HEADING_FONT
   const titleLines = wrapText(context, title, PAGE_WIDTH - MARGIN_X * 2).slice(0, 2)
   let y = MARGIN_TOP
   for (const line of titleLines) {
     context.fillText(line, MARGIN_X, y)
-    y += 48
+    y += 84
   }
   context.strokeStyle = '#ddd7df'
   context.beginPath()
-  context.moveTo(MARGIN_X, y + 8)
-  context.lineTo(PAGE_WIDTH - MARGIN_X, y + 8)
+  context.moveTo(MARGIN_X, y + 12)
+  context.lineTo(PAGE_WIDTH - MARGIN_X, y + 12)
   context.stroke()
-  return y + 44
+  return y + 64
 }
 
 export async function renderAnswerImages(answer: string, questionTitle: string): Promise<PdfPageImage[]> {
@@ -117,7 +118,7 @@ export async function renderAnswerImages(answer: string, questionTitle: string):
 
   context.fillStyle = '#69606f'
   context.font = META_FONT
-  context.fillText('由本机 AI 笔记助手生成 · 请核对答案', MARGIN_X, PAGE_HEIGHT - 42)
+  context.fillText('由本机 AI 笔记助手生成 · 请核对答案', MARGIN_X, PAGE_HEIGHT - 56)
   // 最后一页的页脚在 flush 前绘制；重新生成最后一页以避免页脚缺失。
   if (pages.length) {
     const last = pages[pages.length - 1]
