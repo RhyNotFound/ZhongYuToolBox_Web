@@ -347,7 +347,8 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
         images: pages,
         noteName: buildAnswerTitle(originalTitle),
         parentId: folderId,
-        fileId: answerFileId
+        fileId: answerFileId,
+        replaceThumbnail: true
       })
       // 只有回答笔记真的出现在文件夹且有资源页面时才允许标记已读。
       if (!(await answerIsVisible(folderId, answerFileId))) {

@@ -19,6 +19,8 @@ const TEMPLATE_UUID = 'a888b5fb-e65d-4611-a3af-1f80a0fb6ced'
 const IMG_FILENAME =
   'B466246B6F67160E63431159941CD9A9screenCaptureb59d24b6-00fa-4f53-bc4f-1df255a5101a.webp'
 
+const TEMPLATE_SCREENSHOT = `${TEMPLATE_UUID}/screenshot.png`
+
 const TEMPLATE_FILES = [
   'page_router.bin',
   `${TEMPLATE_UUID}/059848e4-1971-47fb-9e47-517266cdef05_matrix.bin`,
@@ -26,7 +28,7 @@ const TEMPLATE_FILES = [
   `${TEMPLATE_UUID}/e339e39b-64d9-4de0-bfaa-dace2a3f8e7d_command.bin`,
   `${TEMPLATE_UUID}/header.bin`,
   `${TEMPLATE_UUID}/router.bin`,
-  `${TEMPLATE_UUID}/screenshot.png`,
+  TEMPLATE_SCREENSHOT,
   `${TEMPLATE_UUID}/snapshot.bin`
 ]
 
@@ -289,11 +291,31 @@ export interface UploadPdfOptions {
   images?: PdfPageImage[]
   /** 回答笔记所在文件夹；默认根目录 */
   parentId?: string
+  /** 用真实页面图替换模板里的 screenshot.png 占位缩略图 */
+  replaceThumbnail?: boolean
   /** Windows default: rotate each portrait page counterclockwise 90 degrees locally. */
   autoLandscape?: boolean
   /** Stable ID for a batch item, reused on retry to avoid duplicate notes. */
   fileId?: string
   onProgress?: (percent: number, text: string) => void
+}
+
+async function blobToPng(blob: Blob): Promise<Blob> {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return blob
+  const bitmap = await createImageBitmap(blob)
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')
+    if (!context) return blob
+    context.drawImage(bitmap, 0, 0)
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error('缩略图转换失败')), 'image/png')
+    })
+  } finally {
+    bitmap.close()
+  }
 }
 
 async function sha256(blob: Blob): Promise<string> {
@@ -365,6 +387,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
     const pageHash = generatePageHash()
     const pageBase = '/storage/emulated/0/Android/data/com.friday.cloudsnote/userNote/' + userId + '/note/' + customFileId + '/' + pageHash
     const pageTemplates = await preparePageTemplates(templates, img.blob)
+    if (opts.replaceThumbnail) pageTemplates[TEMPLATE_SCREENSHOT] = await blobToPng(img.blob)
     const resources = [...TEMPLATE_FILES.map(rel => ({ rel, blob: pageTemplates[rel], type: rel.endsWith('.png') ? 2 : 1 })),
       { rel: 'res/image/' + IMG_FILENAME, blob: img.blob, type: 0 }]
     for (const [fileIndex, resource] of resources.entries()) {
