@@ -33,6 +33,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
+      // AI 笔记助手需要在窗口最小化时继续按间隔轮询。
+      backgroundThrottling: false,
       // 必须显式开启，否则 <webview> 标签不渲染（选课/专栏内嵌白屏的根因）
       webviewTag: true
     }

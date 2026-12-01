@@ -43,6 +43,7 @@
       <div class="status-row">
         <span>待处理 <b>{{ assistantStatus.queueCount }}</b></span>
         <span>处理中 <b>{{ assistantStatus.processingCount }}</b></span>
+        <span>已检查 <b>{{ assistantStatus.checks }}</b> 次</span>
         <span>最近检查 <b>{{ assistantStatus.lastPollAt || '—' }}</b></span>
       </div>
       <p v-if="assistantStatus.lastError" class="error-text">{{ assistantStatus.lastError }}</p>
@@ -86,7 +87,7 @@
         <li>在云笔记中新建一个文件夹（默认名称「DeepSeek」），把提问笔记放进这个文件夹。</li>
         <li>提问笔记使用图片或 PDF 笔记，标题以 <code>/DeepSeek</code> 开头，例如：<code>/DeepSeek 这道题的第二步为什么这样做</code>。</li>
         <li>如果标题不足以描述问题，请把题目页面和补充说明放在笔记页面里，并开启「发送笔记页面图片」。</li>
-        <li>助手每 30 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条「答：...」图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
+        <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条「答：...」图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
         <li>失败会标记为 <code>[失败] ...</code>；把标题改回 <code>/DeepSeek ...</code> 可以重新尝试。</li>
       </ol>
       <p class="muted">回答笔记不会以 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。</p>
@@ -115,6 +116,7 @@ import {
   loadAssistantConfig,
   runNoteAssistantNow,
   saveAssistantConfig,
+  startNoteAssistant,
   testAiConnection
 } from '@/composables/useNoteAssistant'
 import { formatError } from '@/utils/errorText'
@@ -209,6 +211,7 @@ function resetState() {
 
 onMounted(() => {
   loadAssistantConfig()
+  if (assistantConfig.enabled) startNoteAssistant()
   loadFolders()
 })
 </script>

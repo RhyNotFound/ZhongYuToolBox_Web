@@ -11,7 +11,7 @@
  * 定时器只在应用打开期间运行；所有数据都走当前登录账号的官方接口。
  */
 import { reactive, ref } from 'vue'
-import { getNoteResources, getNotesByParentId, renameNote, type NoteItem } from '@/api/note'
+import { getAllNoteNodes, getNoteResources, getNotesByParentId, moveNotesToFolder, renameNote, type NoteItem } from '@/api/note'
 import { generateCustomFileId, uploadPdfAsNote } from '@/api/pdfNote'
 import { requestAiAnswer } from '@/utils/aiClient'
 import { renderAnswerImages } from '@/utils/answerCanvas'
@@ -72,10 +72,34 @@ export const assistantStatus = reactive({
   lastError: '',
   processingTitle: '',
   queueCount: 0,
-  processingCount: 0
+  processingCount: 0,
+  checks: 0
 })
 
 export const assistantLogs = ref<AssistantLogEntry[]>([])
+
+const LOG_KEY = 'aoki-note-assistant-logs-v1'
+
+function loadLogs() {
+  try {
+    const raw = localStorage.getItem(LOG_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) assistantLogs.value = parsed.slice(0, 80)
+  } catch {
+    /* 忽略损坏日志 */
+  }
+}
+
+function saveLogs() {
+  try {
+    localStorage.setItem(LOG_KEY, JSON.stringify(assistantLogs.value.slice(0, 80)))
+  } catch {
+    /* 忽略存储失败 */
+  }
+}
+
+loadLogs()
 
 interface ProcessedEntry {
   status: 'answered' | 'failed'
@@ -85,14 +109,13 @@ interface ProcessedEntry {
 }
 
 let processed: Record<string, ProcessedEntry> = loadProcessed()
-let timer: number | null = null
-let started = false
 
 function log(level: AssistantLogEntry['level'], message: string) {
   const time = new Date().toLocaleTimeString('zh-CN', { hour12: false })
   assistantLogs.value = [{ time, level, message }, ...assistantLogs.value].slice(0, 80)
   if (level === 'error') assistantStatus.lastError = message
   assistantStatus.lastPollAt = time
+  saveLogs()
 }
 
 function loadProcessed(): Record<string, ProcessedEntry> {
@@ -116,6 +139,59 @@ function saveProcessed() {
   } catch {
     /* 本地状态写入失败不影响已生成笔记。 */
   }
+}
+
+/** 检查并在必要时刷新/重新登录学校会话。 */
+async function ensureSession(): Promise<boolean> {
+  if (!localStorage.getItem('token')) return false
+  const expire = Number(localStorage.getItem('tokenExpire') || '0')
+  if (expire && expire - Date.now() > 120000) return true
+  try {
+    const { useAuthStore } = await import('@/stores/auth')
+    const auth = useAuthStore()
+    if (await auth.doRefresh()) return true
+    try {
+      await auth.autoRelogin()
+      return true
+    } catch {
+      return false
+    }
+  } catch {
+    return false
+  }
+}
+
+function isAuthError(error: unknown): boolean {
+  const message = formatError(error)
+  if (/AI 接口/.test(message)) return false
+  return /身份失效|登录已过期|重新登录|未登录|401|unauthorized/i.test(message)
+}
+
+/** 校验回答笔记确实在目标文件夹中，且有资源页面。 */
+async function answerIsVisible(folderId: string, answerFileId: string | undefined): Promise<boolean> {
+  if (!answerFileId) return false
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const nodes = await getNotesByParentId(folderId)
+      const answer = nodes.find(item => item.fileId === answerFileId)
+      if (answer) {
+        const resources = await getNoteResources(answerFileId)
+        if (resources.length) return true
+      } else {
+        // 某些服务端会忽略 AddOrUpdate 的 parentId，把新笔记放到根目录。
+        // 若能在全部笔记中找到它，显式移动到提问文件夹后再校验。
+        const all = await getAllNoteNodes()
+        const misplaced = all.find(item => item.fileId === answerFileId)
+        if (misplaced && String(misplaced.parentId || '0') !== folderId) {
+          await moveNotesToFolder([answerFileId], folderId)
+        }
+      }
+    } catch {
+      /* 列表可能短暂不可用，重试 */
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
+  return false
 }
 
 export function loadAssistantConfig() {
@@ -146,10 +222,6 @@ export function saveAssistantConfig(restart = true) {
     /* 本机存储不可用时仅在当前会话生效。 */
   }
   if (restart) restartNoteAssistant()
-}
-
-function hasSession(): boolean {
-  return Boolean(localStorage.getItem('token'))
 }
 
 async function findFolderId(): Promise<string> {
@@ -229,8 +301,15 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
   const question = questionFromTitle(originalTitle)
   const previous = processed[note.fileId]
   if (previous?.status === 'answered') {
-    await renameTo(folderId, note.fileId, withStatusPrefix(originalTitle, READ_PREFIX)).catch(() => {})
-    return
+    if (await answerIsVisible(folderId, previous.answerFileId)) {
+      await renameTo(folderId, note.fileId, withStatusPrefix(originalTitle, READ_PREFIX)).catch(() => {})
+      return
+    }
+    // 旧记录声称已回答，但文件夹里找不到回答笔记：撤销记录并重新处理，
+    // 不能把没有回答的提问直接标记为已读。
+    delete processed[note.fileId]
+    saveProcessed()
+    log('error', '上次记录的回答笔记不存在，重新处理：' + originalTitle)
   }
 
   assistantStatus.processingTitle = originalTitle
@@ -256,6 +335,8 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
       systemPrompt: assistantConfig.systemPrompt,
       vision: assistantConfig.vision
     })
+    // AI 调用可能持续一两分钟，上传前再次确认学校会话仍然有效。
+    if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
     const pages = await renderAnswerImages(answer, originalTitle)
     if (!pages.length) throw new Error('回答图片生成失败')
     try {
@@ -266,6 +347,10 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
         parentId: folderId,
         fileId: answerFileId
       })
+      // 只有回答笔记真的出现在文件夹且有资源页面时才允许标记已读。
+      if (!(await answerIsVisible(folderId, answerFileId))) {
+        throw new Error('回答笔记校验失败：文件夹中没有找到刚创建的回答，未标记已读')
+      }
       processed[note.fileId] = { status: 'answered', answerFileId, title: originalTitle, at: Date.now() }
       saveProcessed()
     } finally {
@@ -277,18 +362,30 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
   } catch (error) {
     const message = formatError(error)
     log('error', '处理失败：' + originalTitle + ' · ' + message)
-    await renameTo(folderId, note.fileId, withStatusPrefix(originalTitle, FAILED_PREFIX)).catch(() => {})
-    processed[note.fileId] = { status: 'failed', title: originalTitle, at: Date.now() }
-    saveProcessed()
+    if (isAuthError(error)) {
+      // 登录失效时恢复原题名，重新登录后可以继续处理，不制造“已读”假象。
+      await renameTo(folderId, note.fileId, originalTitle).catch(() => {})
+    } else {
+      await renameTo(folderId, note.fileId, withStatusPrefix(originalTitle, FAILED_PREFIX)).catch(() => {})
+      processed[note.fileId] = { status: 'failed', title: originalTitle, at: Date.now() }
+      saveProcessed()
+    }
   } finally {
     assistantStatus.processingTitle = ''
   }
 }
 
 async function pollOnce() {
-  if (!assistantConfig.enabled || assistantStatus.polling || !hasSession()) return
+  if (!assistantConfig.enabled || assistantStatus.polling) return
   assistantStatus.polling = true
+  assistantStatus.checks += 1
+  assistantStatus.lastPollAt = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  assistantStatus.lastError = ''
   try {
+    if (!(await ensureSession())) {
+      log('error', '登录状态已失效，助手已暂停读取笔记；请重新登录')
+      return
+    }
     const folderId = await findFolderId()
     const nodes = await getNotesByParentId(folderId)
     const questions = nodes.filter(item => (item.type === 1 || item.type === 12) && isQuestionTitle(String(item.fileName || '')))
@@ -303,6 +400,38 @@ async function pollOnce() {
   }
 }
 
+let timer: number | null = null
+let started = false
+let wakeBound = false
+
+function scheduleNext() {
+  if (timer !== null) window.clearTimeout(timer)
+  const seconds = Math.min(300, Math.max(10, assistantConfig.intervalSec))
+  timer = window.setTimeout(() => {
+    timer = null
+    void tick()
+  }, seconds * 1000)
+}
+
+async function tick() {
+  if (!assistantConfig.enabled) {
+    stopNoteAssistant()
+    return
+  }
+  await pollOnce()
+  if (assistantConfig.enabled) scheduleNext()
+}
+
+function bindWakeHandlers() {
+  if (wakeBound) return
+  wakeBound = true
+  const wake = () => {
+    if (assistantConfig.enabled && document.visibilityState !== 'hidden') void pollOnce()
+  }
+  document.addEventListener('visibilitychange', wake)
+  window.addEventListener('focus', wake)
+}
+
 export function startNoteAssistant() {
   if (!assistantConfig.enabled) {
     stopNoteAssistant()
@@ -312,13 +441,13 @@ export function startNoteAssistant() {
   started = true
   assistantStatus.running = true
   log('info', 'AI 笔记助手已启动，每 ' + assistantConfig.intervalSec + ' 秒检查一次')
-  pollOnce()
-  timer = window.setInterval(pollOnce, Math.min(300, Math.max(10, assistantConfig.intervalSec)) * 1000)
+  bindWakeHandlers()
+  void tick()
 }
 
 export function stopNoteAssistant() {
   if (timer !== null) {
-    clearInterval(timer)
+    window.clearTimeout(timer)
     timer = null
   }
   started = false

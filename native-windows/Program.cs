@@ -83,7 +83,7 @@ internal sealed class ToolboxWindow : Window {
     async Task Initialize() {
         if (qa) File.AppendAllText(Path.Combine(root, "qa-trace.txt"), "Initializing WebView2\n");
         // Official school APIs may use HTTP; TLS validation for HTTPS remains enabled.
-        var options = new CoreWebView2EnvironmentOptions("--allow-running-insecure-content");
+        var options = new CoreWebView2EnvironmentOptions("--allow-running-insecure-content --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows");
         var userData = profile + (devOrigin == null ? "" : "-dev") + (qa ? "-qa" : "");
         environment = await CoreWebView2Environment.CreateAsync(null, userData, options);
         if (closing) return;

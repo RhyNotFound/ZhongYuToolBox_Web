@@ -203,6 +203,10 @@ function onProxyStatusChange(localOk: boolean, isWindows: boolean) {
 // 更新分发：启动即检测一次，并每 10 分钟复检（仅 electron / uniapp 实际生效）
 
 onMounted(() => {
+  if (auth.token && auth.refreshToken) {
+    auth.startRefresh()
+    if (!auth.isLoggedIn) auth.doRefresh().catch(() => {})
+  }
   startProxyPolling(onProxyStatusChange)
   const content = document.querySelector('.content')
   content?.addEventListener('scroll', onScroll)

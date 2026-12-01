@@ -30,10 +30,6 @@ if (!IS_BROWSER) {
 if (IS_AOKI) {
   initializeTheme()
   initializeCustomTheme()
-  // 笔记助手依赖 PDF/图片上传链路，按需加载，避免拖慢首屏。
-  void import('./composables/useNoteAssistant')
-    .then(module => module.initializeNoteAssistant())
-    .catch(() => {})
 }
 if (PLATFORM === 'android') document.documentElement.classList.add('android-edition')
 
@@ -62,6 +58,13 @@ app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')
+
+if (IS_AOKI) {
+  // 挂载后再初始化：助手会用到 Pinia 的登录态与 Token 刷新。
+  void import('./composables/useNoteAssistant')
+    .then(module => module.initializeNoteAssistant())
+    .catch(() => {})
+}
 
 // 5+ 环境下把系统返回键绑定到网页路由（非 5+ 环境无副作用）
 setupPlusBackButton()
