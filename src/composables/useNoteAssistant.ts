@@ -338,7 +338,7 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
     })
     // AI 调用可能持续一两分钟，上传前再次确认学校会话仍然有效。
     if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
-    const pages = await renderAnswerImages(answer, originalTitle)
+    const pages = await renderAnswerImages(answer)
     if (!pages.length) throw new Error('回答图片生成失败')
     log('info', '回答图片：' + pages.length + ' 页，' + NOTE_CANVAS.width + '×' + NOTE_CANVAS.height)
     try {

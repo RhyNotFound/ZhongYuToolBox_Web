@@ -87,10 +87,10 @@
         <li>在云笔记中新建一个文件夹（默认名称「DeepSeek」），把提问笔记放进这个文件夹。</li>
         <li>提问笔记使用图片或 PDF 笔记，标题以 <code>/DeepSeek</code> 开头，例如：<code>/DeepSeek 这道题的第二步为什么这样做</code>。</li>
         <li>如果标题不足以描述问题，请把题目页面和补充说明放在笔记页面里，并开启「发送笔记页面图片」。</li>
-        <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条「答：...」图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
+        <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条 <code>Reply: ...</code> 图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
         <li>失败会标记为 <code>[失败] ...</code>；把标题改回 <code>/DeepSeek ...</code> 可以重新尝试。</li>
       </ol>
-      <p class="muted">回答笔记不会以 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
+      <p class="muted">回答笔记标题使用 Reply: 前缀，不会以 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
     </el-card>
 
     <el-card class="block" header="运行日志">

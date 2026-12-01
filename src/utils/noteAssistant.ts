@@ -36,11 +36,11 @@ export function withStatusPrefix(title: string, prefix: string, limit = 96): str
   return next.length <= limit ? next : next.slice(0, limit)
 }
 
-/** 回答笔记标题：不包含 /DeepSeek，避免被轮询器再次当成提问。 */
+/** 回答笔记标题：使用 Reply: 前缀，且不包含 /DeepSeek，避免被轮询器再次当成提问。 */
 export function buildAnswerTitle(questionTitle: string, limit = 48): string {
   const question = questionFromTitle(questionTitle) || String(questionTitle || '').trim()
-  const cleaned = question.replace(/^\[(?:已读|处理中|失败)\]\s*/,'').trim()
-  const base = cleaned ? '答：' + cleaned : '答：笔记问题'
+  const cleaned = question.replace(/^\[(?:已读|处理中|失败)\]\s*/,'').replace(/^(?:Reply:|答[：:])\s*/i, '').trim()
+  const base = cleaned ? 'Reply: ' + cleaned : 'Reply: 笔记问题'
   return base.length <= limit ? base : base.slice(0, limit) + '…'
 }
 

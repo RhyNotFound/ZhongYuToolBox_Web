@@ -154,8 +154,8 @@ const router = useRouter()
 
 const fileId = computed(() => String(route.params.fileId || ''))
 const fileName = computed(() => String(route.query.name || ''))
-/** AI 回答笔记标题以“答：”开头；这类页面按宽度铺满，不按高度缩窄。 */
-const isAiAnswer = computed(() => /^答[：:]/.test(fileName.value.trim()))
+/** AI 回答笔记标题以 Reply: 开头（兼容旧版 答：）；这类页面按宽度铺满，不按高度缩窄。 */
+const isAiAnswer = computed(() => /^(?:Reply:|答[：:])/i.test(fileName.value.trim()))
 
 const loading = ref(false)
 const exporting = ref(false)

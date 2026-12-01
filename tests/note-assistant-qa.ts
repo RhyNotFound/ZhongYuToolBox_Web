@@ -24,7 +24,7 @@ export async function noteAssistantQa(check: Check) {
   check(withStatusPrefix('/DeepSeek 问题', PROCESSING_PREFIX) === '[处理中] /DeepSeek 问题', '笔记助手：加处理中前缀')
   check(withStatusPrefix('[处理中] /DeepSeek 问题', PROCESSING_PREFIX) === '[处理中] /DeepSeek 问题', '笔记助手：不重复加前缀')
   check(withStatusPrefix('/DeepSeek 问题', READ_PREFIX) === '[已读] /DeepSeek 问题' && withStatusPrefix('/DeepSeek 问题', FAILED_PREFIX) === '[失败] /DeepSeek 问题', '笔记助手：已读与失败前缀')
-  check(buildAnswerTitle('/DeepSeek 这道题怎么做') === '答：这道题怎么做', '笔记助手：回答笔记标题不带 /DeepSeek')
+  check(buildAnswerTitle('/DeepSeek 这道题怎么做') === 'Reply: 这道题怎么做', '笔记助手：回答笔记标题使用 Reply: 前缀且不带 /DeepSeek')
   check(buildAnswerTitle('/DeepSeek 这是一个非常非常长的问题'.repeat(4)).length <= 49, '笔记助手：回答标题限制长度')
   check(normalizeChatEndpoint('http://127.0.0.1:11434/v1') === 'http://127.0.0.1:11434/v1/chat/completions', '笔记助手：补全 /chat/completions')
   check(normalizeChatEndpoint('https://api.example.com/v1/chat/completions') === 'https://api.example.com/v1/chat/completions', '笔记助手：保留完整接口地址')
