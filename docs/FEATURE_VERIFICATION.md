@@ -91,3 +91,12 @@ npm run test:windows
 - WebView2 原生化：`native-windows/Program.cs` 的 CORS 暴露 `Date` 响应头，使真实 WebView2 能读取服务端时间。
 - 验证：Node 直接执行日期测试 10 项通过（00:22、15:59、跨年、闰日、Date/时间戳输入、非法值回退）；内置 [tests/upload-date-qa.ts](../tests/upload-date-qa.ts) 11 项断言随 QA 包构建通过，包含模拟 STS 响应头 `Date` 的解析。`vue-tsc`、WebView2 QA 构建与原生 `--self-test` 均通过。原始结果见 [upload-date-20261130.json](verification/upload-date-20261130.json)。
 - 未覆盖：未使用真实学校账号在凌晨向官方 OSS 实际上传；本机 WebView2 Runtime 158 在受限会话中启动即崩溃，upload-date QA 未在真实 WebView2 窗口执行。服务端未暴露 `Date` 时依赖本机时钟，需保持系统时间正确。
+
+## 2026-12-01 · AI 笔记助手（图片/PDF 笔记队列）
+
+新增 Windows「AI 笔记助手」：用云笔记文件夹当队列，不依赖文本笔记正文格式，也不要求学校提供 AI 接口。
+
+- 协议：提问笔记为图片/PDF 笔记，标题以 `/DeepSeek` 开头；助手将其改为 `[处理中] ...`，调用 OpenAI 兼容接口，新建「答：...」图片笔记，再改为 `[已读] ...`；失败改为 `[失败] ...`。回答标题不以 `/DeepSeek` 开头，避免回环。
+- 实现：`src/composables/useNoteAssistant.ts` 负责 30 秒轮询、状态机、本地幂等记录与日志；`src/utils/answerCanvas.ts` 把回答渲染为 A4 图片页并复用 `uploadPdfAsNote` 创建笔记；`src/utils/aiClient.ts` 调用可配置的 Chat Completions 接口；`native-windows` 无需新增权限。
+- 验证：协议纯函数 Node 测试 10 项通过；内置 [tests/note-assistant-qa.ts](../tests/note-assistant-qa.ts) 17 项断言已在 Node 直接执行通过，并随 QA 包构建；助手设置页在 Edge 加载生产构建完成 7 项 UI 检查（页面、配置项、协议说明、保存本机、无脚本错误）；`vue-tsc`、WebView2 QA/生产构建与原生 `--self-test` 通过。原始结果见 [windows-ai-notes-20261201.json](verification/windows-ai-notes-20261201.json)，截图 [windows-ai-notes.png](screenshots/windows-ai-notes.png)。
+- 限制：助手只在应用打开期间运行；AI 接口必须允许浏览器跨域；图片输入需要 vision 模型；未用真实学校账号创建/修改笔记，也未连接真实 AI 接口；WebView2 Runtime 158 在受限测试会话中启动即崩溃，端到端轮询仍需在正常桌面环境实测。回答只写入用户指定文件夹，不修改原提问内容（仅改标题状态）。

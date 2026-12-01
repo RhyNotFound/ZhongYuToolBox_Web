@@ -256,14 +256,15 @@ async function saveNote(
   userId: string,
   customFileId: string,
   fileName: string,
-  fileUrl: string
+  fileUrl: string,
+  parentId = '0'
 ): Promise<void> {
   const token = localStorage.getItem('token')
   const data = aesEncrypt(
     JSON.stringify({
       fileId: customFileId,
       fileName,
-      parentId: '0',
+      parentId,
       type: '12',
       fileUrl
     })
@@ -281,10 +282,13 @@ async function saveNote(
 }
 
 export interface UploadPdfOptions {
-  file: File
+  /** 已有 PDF 时必填；仅上传 images（如 AI 回答图片）时可省略 */
+  file?: File
   noteName: string
   /** 已转换好的图片（若已预先转换可传入，避免重复转换） */
   images?: PdfPageImage[]
+  /** 回答笔记所在文件夹；默认根目录 */
+  parentId?: string
   /** Windows default: rotate each portrait page counterclockwise 90 degrees locally. */
   autoLandscape?: boolean
   /** Stable ID for a batch item, reused on retry to avoid duplicate notes. */
@@ -317,7 +321,7 @@ export async function preparePageTemplates(templates: Record<string, Blob>, imag
 
 /** PDF 上传为云笔记主流程（复刻 uploadPdfAsNote） */
 export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageImage[]> {
-  const { file, noteName, onProgress } = opts
+  const { noteName, onProgress, parentId = '0' } = opts
   let lastProgress = 0
   const report = (p: number, t: string) => {
     lastProgress = Math.max(lastProgress, p)
@@ -325,14 +329,15 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
   }
 
   if (!isTokenValid()) throw new Error('登录已过期，请重新登录')
+  if (!opts.images?.length && !opts.file) throw new Error('缺少 PDF 或页面图片')
   const sessionBase = apiBase(), sessionUser = getUserIdFromToken()
   const assertSession = () => {
     if (!sessionUser || apiBase() !== sessionBase || getUserIdFromToken() !== sessionUser) throw new Error('账号或学校已切换，已停止笔记上传')
   }
-  let uploadSource = file
+  let uploadSource = opts.file
   if (!opts.images?.length && (opts.autoLandscape ?? IS_WINDOWS)) {
     report(1, '正在本地检测 PDF 页面方向...')
-    const prepared = await prepareLandscapePdf(file)
+    const prepared = await prepareLandscapePdf(opts.file!)
     uploadSource = prepared.file
     report(4, prepared.rotatedPages.length ? `已在本地旋转 ${prepared.rotatedPages.length} 页，准备上传` : '页面已为横版，准备上传')
   }
@@ -388,7 +393,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
     for (const img of opts.images) await uploadOnePage(img, opts.images.length)
   } else {
     report(15, '正在本地渲染并上传 PDF...')
-    await convertPdfToImages(uploadSource, undefined, {
+    await convertPdfToImages(uploadSource!, undefined, {
       type: 'image/webp', quality: 0.96,
       canvasSize: NOTE_CANVAS,
       onPage: (img, _index, total) => uploadOnePage(img, total)
@@ -403,7 +408,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
 
   report(97, '正在保存笔记...')
   assertSession()
-  await saveNote(userId, customFileId, noteName, noteRoot)
+  await saveNote(userId, customFileId, noteName, noteRoot, parentId)
 
   report(100, '上传完成！')
   return previewPages

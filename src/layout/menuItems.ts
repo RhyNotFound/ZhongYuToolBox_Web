@@ -17,6 +17,7 @@ import {
   Download,
   Setting,
   Brush,
+  MagicStick,
   Coffee,
   InfoFilled,
   Crop
@@ -42,6 +43,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { index: '/linspirer', title: '领创', icon: Present },
   { index: '/apps', title: '中育应用下载', icon: Download },
   { index: '/lesson', title: '优客畅学', icon: Reading },
+  { index: '/assistant', title: 'AI 笔记助手', icon: MagicStick },
   { index: '/theme', title: '自定义主题', icon: Brush },
   { index: '/advance', title: '高级选项', icon: Setting },
   { index: '/dev', title: '开发工具', icon: Tools },

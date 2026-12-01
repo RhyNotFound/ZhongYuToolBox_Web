@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "scope": "AI 笔记助手：/DeepSeek 图片/PDF 笔记队列，[处理中] / [已读] 状态",
+  "version": "1.1.16-delta",
+  "date": "2026-12-01",
+  "protocol": {
+    "question": "/DeepSeek 问题……（图片/PDF 笔记）",
+    "processing": "[处理中] /DeepSeek 问题……",
+    "read": "[已读] /DeepSeek 问题……",
+    "failed": "[失败] /DeepSeek 问题……",
+    "answer": "答：问题……（新建图片笔记）"
+  },
+  "checks": {
+    "nodeHelpers": [
+      "待处理筛选",
+      "提取问题",
+      "处理中前缀",
+      "前缀不重复",
+      "回答标题",
+      "回答标题限长",
+      "补全接口",
+      "字符串回答",
+      "分段回答",
+      "Markdown 纯文本"
+    ],
+    "bundledProtocol": 17,
+    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 17 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "ui": [
+      "AI 笔记助手页面可打开",
+      "文件夹与轮询间隔配置可见",
+      "AI 接口与模型配置可见",
+      "页面展示 /DeepSeek 协议说明",
+      "助手页面渲染完成",
+      "设置保存到本机",
+      "助手页面无脚本错误"
+    ]
+  },
+  "build": {
+    "vue-tsc": "passed",
+    "webview2QaBuild": "passed",
+    "productionBuild": "passed",
+    "nativeSelfTest": "passed"
+  },
+  "screenshots": [
+    "docs/screenshots/windows-ai-notes.png"
+  ],
+  "notCovered": [
+    "未使用真实学校账号创建提问笔记或回答笔记；未向真实 OSS 或学校笔记接口写入。",
+    "未连接真实 AI 接口；仅验证协议、页面与构建，实际模型回答质量取决于所配置接口。",
+    "本机 WebView2 Runtime 158 在受限会话中启动即崩溃，未在真实 WebView2 窗口执行端到端轮询。",
+    "图片输入需要支持 vision 的模型；未验证各模型对 data URL 图片的兼容性。",
+    "浏览器/WebView2 的跨域限制需要 AI 接口允许 CORS；未逐一验证各网关。",
+    "助手只在应用打开期间运行；应用关闭后的后台托盘模式尚未实现。"
+  ]
+}

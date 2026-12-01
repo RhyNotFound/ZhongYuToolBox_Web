@@ -6,6 +6,7 @@ import { buildInjectJS } from '../src/composables/useWebviewInject'
 import { featureQa } from './features-qa'
 import { customThemeQa } from './custom-theme-qa'
 import { uploadDateQa } from './upload-date-qa'
+import { noteAssistantQa } from './note-assistant-qa'
 
 const checks: string[] = []
 function check(ok: boolean, message: string) {
@@ -34,6 +35,7 @@ async function main() {
   if (old) setThemeMode(old as any); else localStorage.removeItem('aoki-theme-mode')
   await customThemeQa(check)
   await uploadDateQa(check)
+  await noteAssistantQa(check)
   const originals = await Promise.all([
     imageFile(400, 600, 'image/png', 'portrait.png'), imageFile(600, 400, 'image/jpeg', 'landscape.jpg'), imageFile(400, 400, 'image/webp', 'square.webp')
   ])

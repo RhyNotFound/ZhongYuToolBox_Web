@@ -138,7 +138,8 @@ const descriptions: Record<string, string> = {
   '/login': '管理账号，快速进入你的学习资源。', '/note': '浏览笔记与文件夹，将 PDF 整理到云端。',
   '/exam': '查看测评任务、题目与分析。', '/donate': '支持原作者，帮助工具箱持续维护。',
   '/about': '使用说明、项目致谢与本版本的贡献者。', '/apps': '从学校官方服务下载 Android 学生应用。',
-  '/theme': '选择已安装字体，调整背景与文字颜色，打造自己的界面。'
+  '/theme': '选择已安装字体，调整背景与文字颜色，打造自己的界面。',
+  '/assistant': '在笔记文件夹中提问，自动生成回答笔记。'
 }
 const currentDescription = computed(() => descriptions[route.path] || '在一个工作空间中管理你的学习资源。')
 

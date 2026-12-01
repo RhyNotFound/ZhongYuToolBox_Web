@@ -30,6 +30,10 @@ if (!IS_BROWSER) {
 if (IS_AOKI) {
   initializeTheme()
   initializeCustomTheme()
+  // 笔记助手依赖 PDF/图片上传链路，按需加载，避免拖慢首屏。
+  void import('./composables/useNoteAssistant')
+    .then(module => module.initializeNoteAssistant())
+    .catch(() => {})
 }
 if (PLATFORM === 'android') document.documentElement.classList.add('android-edition')
 

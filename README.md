@@ -67,6 +67,21 @@ Windows 版新增「自定义主题」：左侧菜单「自定义主题」，或
 
 验证：WebView2 壳构建时 `--self-test` 覆盖原生字体枚举；主题页在 Edge（与 WebView2 同内核）加载 WebView2 构建产物完成 20 项交互回归，证据见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-custom-theme-20261128.json](docs/verification/windows-custom-theme-20261128.json)。
 
+## Windows AI 笔记助手（2026-12-01）
+
+Windows 版新增「AI 笔记助手」：把云笔记本身当作消息队列，不需要学校提供 AI 接口。
+
+- 在云笔记中新建文件夹（默认名称「DeepSeek」），把提问笔记放进去。
+- 提问笔记使用**图片或 PDF 笔记**，标题以 `/DeepSeek` 开头，例如 `/DeepSeek 这道题的第二步为什么这样做`；补充说明可以放在页面图片里。
+- 应用打开时每 30 秒检查一次：先把标题改为 `[处理中] ...`，调用配置的 OpenAI 兼容接口，新建一条「答：...」回答图片笔记，再把提问改为 `[已读] ...`。
+- 失败标记为 `[失败] ...`，把标题改回 `/DeepSeek ...` 可重试；本地 `localStorage` 记录已处理 fileId，改名失败也不会重复回答。
+- AI 接口地址、模型、API Key 在「AI 笔记助手」页面配置；API Key 只保存在本机。回答生成图片页，不依赖文本笔记格式。
+- 限制：助手只在应用打开期间运行；AI 接口必须允许跨域访问；开启「发送笔记页面图片」需要支持图片输入的模型。提问页面会发送到所配置的接口，请勿放入姓名、学号等敏感信息。
+
+<p><img src="docs/screenshots/windows-ai-notes.png" alt="Windows AI 笔记助手设置页：文件夹、轮询间隔、AI 接口与运行日志" width="640"></p>
+
+验证：协议纯函数与状态前缀回归 17 项通过；生产构建与原生自检通过。详见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-ai-notes-20261201.json](docs/verification/windows-ai-notes-20261201.json)。
+
 ## 2026-10-18 · 退登、相册与上传修复
 
 **Windows / Android 正式版仍为 1.1.15，请重新下载附件覆盖安装；iOS 独立发布 [1.1.15 Beta 3](https://github.com/nickfox395/ZhongYuToolBox_Web/releases/tag/v1.1.15-ios-beta3)，内部构建号 10115.3，继续作为 Pre-release 内测。**
