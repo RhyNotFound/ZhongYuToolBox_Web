@@ -23,8 +23,8 @@
       "分段回答",
       "Markdown 纯文本"
     ],
-    "bundledProtocol": 17,
-    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 17 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "bundledProtocol": 18,
+    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 18 项断言已在 Node 直接执行通过，并随 QA 包构建。",
     "ui": [
       "AI 笔记助手页面可打开",
       "文件夹与轮询间隔配置可见",

@@ -72,9 +72,9 @@ Windows 版新增「自定义主题」：左侧菜单「自定义主题」，或
 Windows 版新增「AI 笔记助手」：把云笔记本身当作消息队列，不需要学校提供 AI 接口。
 
 - 在云笔记中新建文件夹（默认名称「DeepSeek」），把提问笔记放进去。
-- 提问笔记使用**图片或 PDF 笔记**，标题以 `/DeepSeek` 开头，例如 `/DeepSeek 这道题的第二步为什么这样做`；补充说明可以放在页面图片里。
+- 提问笔记使用**图片或 PDF 笔记**，标题以 `/DS` 开头，例如 `/DS 这道题的第二步为什么这样做`；补充说明可以放在页面图片里。旧版 `/DeepSeek` 标题仍兼容。
 - 应用打开时每 30 秒检查一次：先把标题改为 `[处理中] ...`，调用配置的 OpenAI 兼容接口，新建一条 `Reply: ...` 回答图片笔记，再把提问改为 `[已读] ...`。回答页直接输出答案，右下角带 deepseek 图标与字样。
-- 失败标记为 `[失败] ...`，把标题改回 `/DeepSeek ...` 可重试；本地 `localStorage` 记录已处理 fileId，改名失败也不会重复回答。
+- 失败标记为 `[失败] ...`，把标题改回 `/DS ...` 可重试；本地 `localStorage` 记录已处理 fileId，改名失败也不会重复回答。
 - 只有确认回答笔记已经在目标文件夹且包含页面后才会标记 `[已读]`；登录 Token 临近过期会自动刷新/重新登录，刷新失败时恢复原题名而不误标已读。运行日志会保存在本机，重启后仍可查看。
 - AI 接口地址、模型、API Key 在「AI 笔记助手」页面配置；API Key 只保存在本机。回答生成图片页，不依赖文本笔记格式。
 - 回答图片使用笔记单页画布 **2880×1800**，与云笔记页面尺寸一致，不会出现 A4 竖版被裁切/留白的问题。
@@ -83,7 +83,7 @@ Windows 版新增「AI 笔记助手」：把云笔记本身当作消息队列，
 <p><img src="docs/screenshots/windows-ai-notes.png" alt="Windows AI 笔记助手设置页：文件夹、轮询间隔、AI 接口与运行日志" width="640"></p>
 <p><img src="docs/screenshots/ai-answer-page.png" alt="回答图片直接输出答案，右下角为 DeepSeek 图标与 deepseek 字样" width="640"></p>
 
-验证：协议纯函数与状态前缀回归 17 项通过；生产构建与原生自检通过。详见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-ai-notes-20261201.json](docs/verification/windows-ai-notes-20261201.json)。
+验证：协议纯函数与状态前缀回归 18 项通过；生产构建与原生自检通过。详见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-ai-notes-20261201.json](docs/verification/windows-ai-notes-20261201.json)。
 
 ## 2026-10-18 · 退登、相册与上传修复
 

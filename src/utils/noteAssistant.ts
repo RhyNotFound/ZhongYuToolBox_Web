@@ -1,18 +1,18 @@
 /**
  * 笔记助手协议：用笔记标题作为队列，避免依赖文本笔记正文格式。
  *
- * 提问：/DeepSeek [thread:xxx] 问题……
- * 处理：[处理中] /DeepSeek ...
- * 完成：[已读] /DeepSeek ...
- * 失败：[失败] /DeepSeek ...
+ * 提问：/DS [thread:xxx] 问题……（兼容旧版 /DeepSeek）
+ * 处理：[处理中] /DS ...
+ * 完成：[已读] /DS ...
+ * 失败：[失败] /DS ...
  */
 
-export const QUESTION_PREFIX = '/DeepSeek'
+export const QUESTION_PREFIX = '/DS'
 export const PROCESSING_PREFIX = '[处理中] '
 export const READ_PREFIX = '[已读] '
 export const FAILED_PREFIX = '[失败] '
 
-const QUESTION_RE = /^\/DeepSeek(?:\s+|$)([\s\S]*)$/i
+const QUESTION_RE = /^\/(?:DS|DeepSeek)(?:\s+|$)([\s\S]*)$/i
 
 /** 标题是否为待处理提问（不包含任何助手状态前缀）。 */
 export function isQuestionTitle(title: string): boolean {
@@ -21,7 +21,7 @@ export function isQuestionTitle(title: string): boolean {
   return ![PROCESSING_PREFIX, READ_PREFIX, FAILED_PREFIX].some(prefix => name.startsWith(prefix))
 }
 
-/** 去掉 /DeepSeek 前缀后的提问文本；不是提问时返回空字符串。 */
+/** 去掉 /DS 前缀后的提问文本；不是提问时返回空字符串。 */
 export function questionFromTitle(title: string): string {
   const name = String(title || '').trim()
   const match = name.match(QUESTION_RE)
@@ -36,7 +36,7 @@ export function withStatusPrefix(title: string, prefix: string, limit = 96): str
   return next.length <= limit ? next : next.slice(0, limit)
 }
 
-/** 回答笔记标题：使用 Reply: 前缀，且不包含 /DeepSeek，避免被轮询器再次当成提问。 */
+/** 回答笔记标题：使用 Reply: 前缀，且不包含 /DS，避免被轮询器再次当成提问。 */
 export function buildAnswerTitle(questionTitle: string, limit = 48): string {
   const question = questionFromTitle(questionTitle) || String(questionTitle || '').trim()
   const cleaned = question.replace(/^\[(?:已读|处理中|失败)\]\s*/,'').replace(/^(?:Reply:|答[：:])\s*/i, '').trim()
