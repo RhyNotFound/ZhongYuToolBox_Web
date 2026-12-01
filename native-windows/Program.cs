@@ -105,7 +105,15 @@ internal sealed class ToolboxWindow : Window {
         var bridge = File.ReadAllText(Path.Combine(root, "bridge.js"), Encoding.UTF8);
         if (devOrigin != null) bridge = bridge.Replace("'https://toolbox.local'", json.Serialize(devOrigin.GetLeftPart(UriPartial.Authority)));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(bridge);
-        core.Navigate((devOrigin == null ? LocalOrigin : devOrigin.GetLeftPart(UriPartial.Authority)) + (qa ? "/tests/native-qa.html" : "/index.html"));
+        // 用 index.html 的构建时间做 cache-busting：同一版本号重复打包时，
+        // WebView2 仍可能缓存旧 index.html 并继续加载旧前端资源。
+        var page = qa ? "/tests/native-qa.html" : "/index.html";
+        var stamp = DateTime.UtcNow.Ticks.ToString();
+        try {
+            var indexPath = Path.Combine(root, "dist", "index.html");
+            if (File.Exists(indexPath)) stamp = File.GetLastWriteTimeUtc(indexPath).Ticks.ToString();
+        } catch { }
+        core.Navigate((devOrigin == null ? LocalOrigin : devOrigin.GetLeftPart(UriPartial.Authority)) + page + (devOrigin == null ? "?v=" + stamp : ""));
     }
     internal static bool ValidDevUrl(string value) {
         Uri uri;

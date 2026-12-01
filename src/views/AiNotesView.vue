@@ -90,7 +90,7 @@
         <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条「答：...」图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
         <li>失败会标记为 <code>[失败] ...</code>；把标题改回 <code>/DeepSeek ...</code> 可以重新尝试。</li>
       </ol>
-      <p class="muted">回答笔记不会以 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。</p>
+      <p class="muted">回答笔记不会以 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
     </el-card>
 
     <el-card class="block" header="运行日志">

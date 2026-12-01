@@ -26,6 +26,7 @@ import {
 } from '@/utils/noteAssistant'
 import { resourceFetchUrl } from '@/utils/proxy'
 import { formatError } from '@/utils/errorText'
+import { NOTE_CANVAS } from '@/utils/noteCanvas'
 
 export interface NoteAssistantConfig {
   enabled: boolean
@@ -339,6 +340,7 @@ async function processQuestion(folderId: string, note: NoteItem): Promise<void> 
     if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
     const pages = await renderAnswerImages(answer, originalTitle)
     if (!pages.length) throw new Error('回答图片生成失败')
+    log('info', '回答图片：' + pages.length + ' 页，' + NOTE_CANVAS.width + '×' + NOTE_CANVAS.height)
     try {
       const answerFileId = generateCustomFileId()
       await uploadPdfAsNote({
