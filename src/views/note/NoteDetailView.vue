@@ -225,6 +225,15 @@ async function loadResources() {
     pages.value = Object.keys(map)
       .map(Number)
       .sort((a, b) => a - b)
+    // 新建的 PDF/回答笔记在云端打开前，screenshot.png（resourceType=2）仍是
+    // 模板里的“需要打开页面生成缩略图”占位图；真正的内容图是
+    // res/image/...（resourceType=0）。回答笔记直接用它作为主页面显示。
+    if (isAiAnswer.value) {
+      for (const pageData of Object.values(map)) {
+        const index = pageData.originals.findIndex(entry => /\/res\/image\//i.test(entry.raw))
+        if (index >= 0) pageData.thumbnail = pageData.originals.splice(index, 1)[0]
+      }
+    }
   } catch (e: any) {
     ElMessage.error(e.message || '加载笔记失败')
   } finally {
