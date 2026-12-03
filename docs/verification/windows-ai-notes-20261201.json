@@ -1,35 +1,66 @@
 {
   "passed": true,
-  "scope": "AI 笔记助手：/DeepSeek 图片/PDF 笔记队列，[处理中] / [已读] 状态",
+  "scope": "AI 笔记助手：/ds 编号会话、归档、删除、/money、/math、Processing/Processed 状态",
   "version": "1.1.16-delta",
   "date": "2026-12-01",
   "protocol": {
-    "question": "/DeepSeek 问题……（图片/PDF 笔记）",
-    "processing": "[处理中] /DeepSeek 问题……",
-    "read": "[已读] /DeepSeek 问题……",
-    "failed": "[失败] /DeepSeek 问题……",
-    "answer": "答：问题……（新建图片笔记）"
+    "question": "/ds [1-256] 问题……（图片/PDF 笔记）",
+    "processing": "Processing /ds [1-256] 问题……",
+    "read": "Processed /ds [1-256] 问题……",
+    "failed": "Failed /ds [1-256] 问题……",
+    "delete": "/ds [1-256] del",
+    "money": "/money",
+    "math": "/math y=x^2",
+    "answer": "Reply: 问题……（归档到 DeepSeek/编号，提问页在前、回答页在后）"
   },
   "checks": {
     "nodeHelpers": [
-      "待处理筛选",
-      "提取问题",
-      "处理中前缀",
+      "识别 /ds 提问",
+      "/ds 不区分大小写",
+      "兼容旧版 /DeepSeek",
+      "提取编号后的提问",
+      "解析会话编号",
+      "缺省会话编号",
+      "解析删除会话",
+      "解析 /money",
+      "解析 /math",
+      "跳过新状态前缀",
+      "兼容跳过旧状态前缀",
+      "待处理命令",
+      "Processing 前缀",
       "前缀不重复",
+      "Processed/Failed 前缀",
       "回答标题",
       "回答标题限长",
       "补全接口",
       "字符串回答",
       "分段回答",
-      "Markdown 纯文本"
+      "Markdown 纯文本",
+      "移除代码围栏",
+      "化学式/幂次上下标",
+      "花括号下标"
     ],
-    "bundledProtocol": 18,
-    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 18 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "bundledProtocol": 27,
+    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 27 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "mathParser": [
+      "解析 y=x^2",
+      "解析 sin(pi/2)",
+      "隐式乘法 2x",
+      "解析除法",
+      "拒绝不完整表达式",
+      "拒绝未知函数"
+    ],
+    "aiClient": [
+      "解析回答文本",
+      "读取 token 用量",
+      "请求携带会话历史",
+      "读取 DeepSeek 余额"
+    ],
     "ui": [
       "AI 笔记助手页面可打开",
       "文件夹与轮询间隔配置可见",
       "AI 接口与模型配置可见",
-      "页面展示 /DeepSeek 协议说明",
+      "页面展示 /ds 协议说明",
       "助手页面渲染完成",
       "设置保存到本机",
       "助手页面无脚本错误"
@@ -39,6 +70,10 @@
       "每页尺寸为 2880×1800",
       "每页为 WebP 格式",
       "右下角存在 DeepSeek 品牌蓝色像素（860）"
+    ],
+    "mathPlot": [
+      "y=x^2、sin(x)、1/x 均生成 2880×1800 WebP",
+      "非法表达式被拒绝"
     ],
     "timer": [
       "状态栏显示检查次数",
@@ -59,7 +94,9 @@
     "nativeSelfTest": "passed"
   },
   "screenshots": [
-    "docs/screenshots/windows-ai-notes.png"
+    "docs/screenshots/windows-ai-notes.png",
+    "docs/screenshots/ai-answer-page.png",
+    "docs/screenshots/math-plot.png"
   ],
   "notCovered": [
     "未使用真实学校账号创建提问笔记或回答笔记；未向真实 OSS 或学校笔记接口写入。",
@@ -67,6 +104,7 @@
     "本机 WebView2 Runtime 158 在受限会话中启动即崩溃，未在真实 WebView2 窗口执行端到端轮询。",
     "图片输入需要支持 vision 的模型；未验证各模型对 data URL 图片的兼容性。",
     "浏览器/WebView2 的跨域限制需要 AI 接口允许 CORS；未逐一验证各网关。",
-    "助手只在应用打开期间运行；应用关闭后的后台托盘模式尚未实现。"
+    "助手只在应用打开期间运行；应用关闭后的后台托盘模式尚未实现。",
+    "未验证云端自动创建 DeepSeek/编号 文件夹及删除会话在真实账号上的行为。"
   ]
 }

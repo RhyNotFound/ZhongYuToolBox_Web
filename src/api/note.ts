@@ -114,6 +114,30 @@ export async function moveNotesToRecycleBin(fileIds: string[]): Promise<void> {
   await mutateNote('MoveToRecycleBin', fileIds)
 }
 
+function newFolderFileId(): string {
+  const chars = '0123456789abcdefghijklmnopqrstuvwxyz'
+  for (;;) {
+    let id = 'h'
+    for (let i = 0; i < 32; i++) id += chars[Math.floor(Math.random() * chars.length)]
+    if (/[g-z]/.test(id.slice(1))) return id
+  }
+}
+
+/** 在指定文件夹下创建子文件夹。 */
+export async function createFolder(parentId: string, name: string): Promise<NoteItem> {
+  const fileName = String(name || '').trim()
+  if (!fileName) throw new Error('文件夹名称不能为空')
+  const fileId = newFolderFileId()
+  await mutateNote('AddOrUpdate', {
+    fileId,
+    fileName,
+    parentId: parentId || '0',
+    type: '0',
+    fileUrl: ''
+  })
+  return { fileId, fileName, parentId, type: 0 }
+}
+
 export function buildRenamePayload(note: NoteItem, name: string) {
   if (!name.trim()) throw new Error('笔记名称不能为空')
   for (const field of ['fileId', 'fileUrl', 'parentId', 'type', 'version', 'shared', 'isRecycleBin', 'expirationTimeStamp']) {

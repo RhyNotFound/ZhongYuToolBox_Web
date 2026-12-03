@@ -300,16 +300,24 @@ export interface UploadPdfOptions {
   onProgress?: (percent: number, text: string) => void
 }
 
-async function blobToPng(blob: Blob): Promise<Blob> {
+async function blobToPng(blob: Blob, targetWidth?: number, targetHeight?: number): Promise<Blob> {
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return blob
   const bitmap = await createImageBitmap(blob)
   try {
     const canvas = document.createElement('canvas')
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
+    canvas.width = targetWidth || bitmap.width
+    canvas.height = targetHeight || bitmap.height
     const context = canvas.getContext('2d')
     if (!context) return blob
-    context.drawImage(bitmap, 0, 0)
+    if (targetWidth && targetHeight) {
+      // 缩略图模板固定为 2200×1309；用 cover 填满，避免页面里出现白边。
+      const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height)
+      const drawWidth = bitmap.width * scale
+      const drawHeight = bitmap.height * scale
+      context.drawImage(bitmap, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight)
+    } else {
+      context.drawImage(bitmap, 0, 0)
+    }
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(result => result ? resolve(result) : reject(new Error('缩略图转换失败')), 'image/png')
     })
@@ -387,7 +395,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
     const pageHash = generatePageHash()
     const pageBase = '/storage/emulated/0/Android/data/com.friday.cloudsnote/userNote/' + userId + '/note/' + customFileId + '/' + pageHash
     const pageTemplates = await preparePageTemplates(templates, img.blob)
-    if (opts.replaceThumbnail) pageTemplates[TEMPLATE_SCREENSHOT] = await blobToPng(img.blob)
+    if (opts.replaceThumbnail) pageTemplates[TEMPLATE_SCREENSHOT] = await blobToPng(img.blob, 2200, 1309)
     const resources = [...TEMPLATE_FILES.map(rel => ({ rel, blob: pageTemplates[rel], type: rel.endsWith('.png') ? 2 : 1 })),
       { rel: 'res/image/' + IMG_FILENAME, blob: img.blob, type: 0 }]
     for (const [fileIndex, resource] of resources.entries()) {

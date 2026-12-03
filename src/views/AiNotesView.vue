@@ -12,7 +12,7 @@
             <el-tag v-if="assistantStatus.running" type="success" size="small" effect="plain">运行中</el-tag>
             <el-tag v-else type="info" size="small" effect="plain">未运行</el-tag>
           </div>
-          <p class="muted">应用打开时每隔一段时间检查一次指定文件夹，处理完的提问会改名为「[已读]」。</p>
+          <p class="muted">应用打开时每隔一段时间检查一次指定文件夹，处理完的提问会改名为「Processed」。</p>
         </div>
         <el-switch v-model="assistantConfig.enabled" size="large" aria-label="启用 AI 笔记助手" @change="onToggle" />
       </div>
@@ -85,12 +85,13 @@
     <el-card class="block" header="使用方式">
       <ol class="steps">
         <li>在云笔记中新建一个文件夹（默认名称「DeepSeek」），把提问笔记放进这个文件夹。</li>
-        <li>提问笔记使用图片或 PDF 笔记，标题以 <code>/DS</code> 开头，例如：<code>/DS 这道题的第二步为什么这样做</code>（旧版 <code>/DeepSeek</code> 仍兼容）。</li>
+        <li>提问笔记使用图片或 PDF 笔记，标题以 <code>/ds</code> 开头，例如：<code>/ds 114 这道题的第二步为什么这样做</code>。编号范围 1–256，缺省为 1；同一编号会保留上下文。</li>
         <li>如果标题不足以描述问题，请把题目页面和补充说明放在笔记页面里，并开启「发送笔记页面图片」。</li>
-        <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>[处理中] ...</code>，调用 AI 后新建一条 <code>Reply: ...</code> 图片笔记，再把原笔记改为 <code>[已读] ...</code>。</li>
-        <li>失败会标记为 <code>[失败] ...</code>；把标题改回 <code>/DS ...</code> 可以重新尝试。</li>
+        <li>助手每 {{ assistantConfig.intervalSec }} 秒检查一次：先把标题改为 <code>Processing ...</code>，调用 AI 后在「DeepSeek/编号」子文件夹新建一条 <code>Reply: ...</code> 图片笔记（提问页在前、回答页在后），再把原笔记改为 <code>Processed ...</code>。</li>
+        <li>删除会话：<code>/ds 114 del</code>；查询余额与用量：<code>/money</code>；绘制函数图像：<code>/math y=x^2</code>。</li>
+        <li>失败会标记为 <code>Failed ...</code>；把标题改回 <code>/ds ...</code> 可以重新尝试。</li>
       </ol>
-      <p class="muted">回答笔记标题使用 Reply: 前缀，不会以 /DS 或 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
+      <p class="muted">回答笔记标题使用 Reply: 前缀，不会以 /ds 或 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
     </el-card>
 
     <el-card class="block" header="运行日志">

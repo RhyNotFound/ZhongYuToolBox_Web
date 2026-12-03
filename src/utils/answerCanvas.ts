@@ -17,7 +17,7 @@ const BRAND_FONT = '600 30px "Segoe UI", "Microsoft YaHei", sans-serif'
 const LINE_HEIGHT = 80
 const BRAND_COLOR = '#5786FE'
 
-async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {
+export async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return null
   const href = new URL('deepseek.svg', document.baseURI).href
   return await new Promise(resolve => {
@@ -28,7 +28,7 @@ async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {
   })
 }
 
-function drawBrand(context: CanvasRenderingContext2D, icon: HTMLImageElement | null) {
+export function drawDeepSeekBrand(context: CanvasRenderingContext2D, icon: HTMLImageElement | null) {
   const label = 'deepseek'
   const footerY = PAGE_HEIGHT - 56
   context.fillStyle = '#69606f'
@@ -116,7 +116,7 @@ export async function renderAnswerImages(answer: string): Promise<PdfPageImage[]
   const maxY = PAGE_HEIGHT - MARGIN_BOTTOM
 
   const flush = async () => {
-    drawBrand(context, icon)
+    drawDeepSeekBrand(context, icon)
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.92))
     if (!blob) throw new Error('回答图片生成失败')
     pages.push({ pageNum: pages.length + 1, blob, url: URL.createObjectURL(blob) })

@@ -1,45 +1,128 @@
 /**
  * 笔记助手协议：用笔记标题作为队列，避免依赖文本笔记正文格式。
  *
- * 提问：/DS [thread:xxx] 问题……（兼容旧版 /DeepSeek）
- * 处理：[处理中] /DS ...
- * 完成：[已读] /DS ...
- * 失败：[失败] /DS ...
+ * 提问：/ds [1-256] 问题……（兼容旧版 /DS、/DeepSeek）
+ * 删除：/ds [1-256] del
+ * 余额：/money
+ * 绘图：/math y=x^2
+ * 处理：Processing ...
+ * 完成：Processed ...
+ * 失败：Failed ...
  */
 
-export const QUESTION_PREFIX = '/DS'
-export const PROCESSING_PREFIX = '[处理中] '
-export const READ_PREFIX = '[已读] '
-export const FAILED_PREFIX = '[失败] '
+export const QUESTION_PREFIX = '/ds'
+export const PROCESSING_PREFIX = 'Processing '
+export const READ_PREFIX = 'Processed '
+export const FAILED_PREFIX = 'Failed '
 
-const QUESTION_RE = /^\/(?:DS|DeepSeek)(?:\s+|$)([\s\S]*)$/i
+/** 旧版本状态前缀，继续识别，避免旧笔记卡住。 */
+const LEGACY_STATUS_PREFIXES = ['[处理中] ', '[已读] ', '[失败] ']
+const STATUS_PREFIXES = [PROCESSING_PREFIX, READ_PREFIX, FAILED_PREFIX, ...LEGACY_STATUS_PREFIXES]
+
+export type CommandType = 'question' | 'delete' | 'money' | 'math'
+
+export interface ParsedCommand {
+  type: CommandType
+  /** 会话编号，1-256；没有编号时默认 1。 */
+  conversationId: number
+  /** 去掉命令后的文本（问题或函数表达式）。 */
+  text: string
+}
+
+/** 移除标题开头的任意助手状态前缀。 */
+export function stripStatusPrefix(title: string): string {
+  let name = String(title || '').trim()
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const prefix of STATUS_PREFIXES) {
+      if (name.startsWith(prefix)) {
+        name = name.slice(prefix.length).trim()
+        changed = true
+        break
+      }
+    }
+  }
+  return name
+}
+
+function hasStatusPrefix(title: string): boolean {
+  const name = String(title || '').trim()
+  return STATUS_PREFIXES.some(prefix => name.startsWith(prefix))
+}
+
+/**
+ * 解析标题命令。
+ * - `/ds 114 问题`：会话 114
+ * - `/ds 114 del`：删除会话 114
+ * - `/money`：查询余额与用量
+ * - `/math y=x^2`：绘制函数
+ */
+export function parseCommand(title: string): ParsedCommand | null {
+  const name = stripStatusPrefix(title)
+  if (!name) return null
+
+  if (/^\/money(?:\s+|$)/i.test(name)) {
+    return { type: 'money', conversationId: 1, text: '' }
+  }
+  if (/^\/math(?:\s+|$)/i.test(name)) {
+    return { type: 'math', conversationId: 1, text: name.replace(/^\/math(?:\s+|$)/i, '').trim() }
+  }
+
+  const match = name.match(/^\/(?:ds|deepseek)(?:\s+|$)([\s\S]*)$/i)
+  if (!match) return null
+  let rest = match[1].trim()
+  let conversationId = 1
+  const numbered = rest.match(/^(\d{1,3})(?:\s+|$)([\s\S]*)$/)
+  if (numbered) {
+    const id = Number(numbered[1])
+    if (id >= 1 && id <= 256) {
+      conversationId = id
+      rest = numbered[2].trim()
+    }
+  }
+  if (/^del(?:\s+|$)/i.test(rest)) {
+    return { type: 'delete', conversationId, text: '' }
+  }
+  return { type: 'question', conversationId, text: rest }
+}
 
 /** 标题是否为待处理提问（不包含任何助手状态前缀）。 */
 export function isQuestionTitle(title: string): boolean {
-  const name = String(title || '').trim()
-  if (!QUESTION_RE.test(name)) return false
-  return ![PROCESSING_PREFIX, READ_PREFIX, FAILED_PREFIX].some(prefix => name.startsWith(prefix))
+  if (hasStatusPrefix(title)) return false
+  return parseCommand(title)?.type === 'question'
 }
 
-/** 去掉 /DS 前缀后的提问文本；不是提问时返回空字符串。 */
+/** 标题是否为待处理的任意命令（提问、删除、余额、绘图）。 */
+export function isPendingCommandTitle(title: string): boolean {
+  if (hasStatusPrefix(title)) return false
+  return parseCommand(title) !== null
+}
+
+/** 是否处于 Processing 状态（兼容旧版 [处理中]）。 */
+export function isProcessingTitle(title: string): boolean {
+  const name = String(title || '').trim()
+  return name.startsWith(PROCESSING_PREFIX) || name.startsWith('[处理中] ')
+}
+
+/** 去掉命令前缀后的提问文本；不是提问时返回空字符串。 */
 export function questionFromTitle(title: string): string {
-  const name = String(title || '').trim()
-  const match = name.match(QUESTION_RE)
-  return match ? match[1].trim() : ''
+  const parsed = parseCommand(title)
+  return parsed?.type === 'question' ? parsed.text : ''
 }
 
-/** 为标题加状态前缀；已有同前缀时不重复添加。 */
+/** 为标题加状态前缀；已有状态前缀时先移除再添加。 */
 export function withStatusPrefix(title: string, prefix: string, limit = 96): string {
-  const name = String(title || '').trim()
-  const body = name.startsWith(prefix) ? name.slice(prefix.length) : name
+  const body = stripStatusPrefix(title)
   const next = prefix + body
   return next.length <= limit ? next : next.slice(0, limit)
 }
 
-/** 回答笔记标题：使用 Reply: 前缀，且不包含 /DS，避免被轮询器再次当成提问。 */
+/** 回答笔记标题：使用 Reply: 前缀，且不包含命令前缀。 */
 export function buildAnswerTitle(questionTitle: string, limit = 48): string {
-  const question = questionFromTitle(questionTitle) || String(questionTitle || '').trim()
-  const cleaned = question.replace(/^\[(?:已读|处理中|失败)\]\s*/,'').replace(/^(?:Reply:|答[：:])\s*/i, '').trim()
+  const parsed = parseCommand(questionTitle)
+  const question = parsed?.type === 'question' ? parsed.text : stripStatusPrefix(questionTitle)
+  const cleaned = question.replace(/^(?:Reply:|答[：:])\s*/i, '').trim()
   const base = cleaned ? 'Reply: ' + cleaned : 'Reply: 笔记问题'
   return base.length <= limit ? base : base.slice(0, limit) + '…'
 }
@@ -64,15 +147,51 @@ export function extractChatText(payload: any): string {
   return ''
 }
 
-/** 把 Markdown 简化成适合画布排版的纯文本，保留段落与列表。 */
+const SUBSCRIPT: Record<string, string> = {
+  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄',
+  '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+  '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎',
+  a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ',
+  m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ',
+  u: 'ᵤ', v: 'ᵥ', x: 'ₓ'
+}
+
+const SUPERSCRIPT: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+  '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾',
+  n: 'ⁿ', i: 'ⁱ'
+}
+
+function toScript(source: string, map: Record<string, string>): string {
+  return Array.from(source).map(char => map[char] || map[char.toLowerCase()] || char).join('')
+}
+
+/** 把 H_2SO_4、x^2、a_{n+1} 之类转成 Unicode 上下标，避免画布直接显示下划线/脱字符。 */
+export function applySubSuperscripts(text: string): string {
+  return String(text || '')
+    .replace(/_\{([^{}]+)\}/g, (_, value) => toScript(String(value), SUBSCRIPT))
+    .replace(/\^\{([^{}]+)\}/g, (_, value) => toScript(String(value), SUPERSCRIPT))
+    .replace(/_([0-9])/g, (_, value) => toScript(String(value), SUBSCRIPT))
+    .replace(/_([A-Za-z])/g, (_, value) => toScript(String(value), SUBSCRIPT))
+    .replace(/\^([0-9])/g, (_, value) => toScript(String(value), SUPERSCRIPT))
+    .replace(/\^([A-Za-z])/g, (_, value) => toScript(String(value), SUPERSCRIPT))
+}
+
+/** 把 Markdown 简化成适合画布排版的纯文本，保留段落与列表，并修复上下标。 */
 export function answerPlainText(markdown: string): string {
-  return String(markdown || '')
+  const text = String(markdown || '')
     .replace(/```[\s\S]*?```/g, block => block.replace(/```[a-zA-Z0-9_-]*\n?/g, ''))
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\\\[([\s\S]*?)\\\]/g, '$1')
+    .replace(/\\\(([\s\S]*?)\\\)/g, '$1')
+    .replace(/\$\$([\s\S]*?)\$\$/g, '$1')
+    .replace(/\$([^$\n]+)\$/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/__([^_]+)__/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^[ \t]*[-*+][ \t]+/gm, '• ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+  return applySubSuperscripts(text)
 }
