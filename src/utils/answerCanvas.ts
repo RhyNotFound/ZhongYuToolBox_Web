@@ -8,13 +8,13 @@ import { NOTE_CANVAS } from './noteCanvas'
 
 const PAGE_WIDTH = NOTE_CANVAS.width
 const PAGE_HEIGHT = NOTE_CANVAS.height
-const MARGIN_X = 180
-const MARGIN_TOP = 120
-const MARGIN_BOTTOM = 120
-const BODY_FONT = '52px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif'
+const MARGIN_X = 100
+const MARGIN_TOP = 90
+const MARGIN_BOTTOM = 100
+const BODY_FONT = '56px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif'
 const META_FONT = '30px "Segoe UI", "Microsoft YaHei", sans-serif'
 const BRAND_FONT = '600 30px "Segoe UI", "Microsoft YaHei", sans-serif'
-const LINE_HEIGHT = 80
+const LINE_HEIGHT = 88
 const BRAND_COLOR = '#5786FE'
 
 export async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {

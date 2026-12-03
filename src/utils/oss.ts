@@ -75,7 +75,8 @@ export interface StsCredential {
 export async function generateStsToken(
   userId: string,
   fc: string,
-  nonce: string
+  nonce: string,
+  attempt = 0
 ): Promise<StsCredential> {
   const ts = Date.now()
   const rawStr = `${userId}+${fc}+${FR}+${FT}+${FE}+${FO}+${nonce}+${ts}`
@@ -103,6 +104,12 @@ export async function generateStsToken(
 
   if (!resp.ok) {
     const errorText = await resp.text()
+    const throttled = resp.status === 429 || resp.status >= 500 || /Throttling|rate limit/i.test(errorText)
+    if (throttled && attempt < 2) {
+      await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)))
+      return await generateStsToken(userId, fc, nonce, attempt + 1)
+    }
+    if (throttled) throw new Error('上传接口被限流（Throttling.User），请稍后重试；本次未标记完成')
     throw new Error(`服务器响应错误(${resp.status}): ${errorText.substring(0, 100)}`)
   }
 
@@ -132,12 +139,13 @@ export async function uploadFile(
   userId: string,
   fc: string,
   nonceInput = '',
-  fileNameInput = ''
+  fileNameInput = '',
+  credential?: StsCredential
 ): Promise<string> {
   const nonce = nonceInput.trim() || generateNonce()
   const remoteFileName = fileNameInput.trim() || (file as File).name
 
-  const result = await generateStsToken(userId, fc, nonce)
+  const result = credential || await generateStsToken(userId, fc, nonce)
   // 授权目录必须与学校 STS 的北京时间一致，不能使用 UTC 日期。
   const dateStr = beijingDateStamp(result.serverDate)
 

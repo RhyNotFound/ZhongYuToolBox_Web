@@ -338,6 +338,10 @@ function isAuthError(error: unknown): boolean {
   return /身份失效|登录已过期|重新登录|未登录|401|unauthorized/i.test(message)
 }
 
+function isThrottleError(error: unknown): boolean {
+  return /Throttling|rate limit|限流|429/i.test(formatError(error))
+}
+
 /** 校验回答笔记确实在目标文件夹中，且有资源页面。 */
 async function answerIsVisible(folderId: string, answerFileId: string | undefined): Promise<boolean> {
   if (!answerFileId) return false
@@ -357,7 +361,8 @@ async function answerIsVisible(folderId: string, answerFileId: string | undefine
           await moveNotesToFolder([answerFileId], folderId)
         }
       }
-    } catch {
+    } catch (error) {
+      if (isThrottleError(error)) throw error
       /* 列表可能短暂不可用，重试 */
     }
     await new Promise(resolve => setTimeout(resolve, 1000))
@@ -467,6 +472,19 @@ async function renameTo(folderId: string, fileId: string, title: string): Promis
   const fresh = await refreshNote(folderId, fileId)
   if (!fresh) throw new Error('笔记已不存在或已移动')
   await renameNote(fresh, title)
+}
+
+async function restoreTitle(folderId: string, fileId: string, title: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await renameTo(folderId, fileId, title)
+      return true
+    } catch {
+      await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)))
+    }
+  }
+  log('error', '恢复原题名失败，请手动把 Processing 改回 /ds ...')
+  return false
 }
 
 async function uploadGeneratedPages(folderId: string, title: string, pages: PdfPageImage[]): Promise<string> {
@@ -659,8 +677,11 @@ async function processNote(rootId: string, note: NoteItem): Promise<void> {
   } catch (error) {
     const message = formatError(error)
     log('error', '处理失败：' + originalTitle + ' · ' + message)
-    if (isAuthError(error)) {
-      await renameTo(rootId, note.fileId, originalTitle).catch(() => {})
+    if (isThrottleError(error)) {
+      // 限流不是内容错误；恢复原题名，下一轮自动重试，避免误标 Failed。
+      await restoreTitle(rootId, note.fileId, originalTitle)
+    } else if (isAuthError(error)) {
+      await restoreTitle(rootId, note.fileId, originalTitle)
     } else {
       await renameTo(rootId, note.fileId, withStatusPrefix(originalTitle, FAILED_PREFIX)).catch(() => {})
       if (command.type === 'question') {

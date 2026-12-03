@@ -5,11 +5,12 @@
  * resourceList（每页 9 条固定结构）-> Resources/AddOrUpdate -> Notes/AddOrUpdate
  */
 import { aesEncrypt } from '@/utils/crypto'
-import { uploadFile } from '@/utils/oss'
+import { generateStsToken, uploadFile, type StsCredential } from '@/utils/oss'
 import { blobToMd5, convertPdfToImages, type PdfPageImage } from '@/utils/pdf'
 import { prepareLandscapePdf } from '@/utils/pdfLandscape'
 import { PLATFORM, IS_AOKI as IS_WINDOWS } from '@/config'
 import { NOTE_CANVAS } from '@/utils/noteCanvas'
+import { formatError } from '@/utils/errorText'
 import { isPlus } from '@/utils/plusPicker'
 
 const TEMPLATE_BASE = 'example/'
@@ -237,20 +238,38 @@ interface ResourceEntry {
   wasDeleted: boolean
 }
 
+async function postEncryptedWithRetry(url: string, body: string): Promise<any> {
+  const token = localStorage.getItem('token')
+  let lastError = ''
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json; charset=UTF-8'
+      },
+      body
+    })
+    const text = await resp.text()
+    let result: any = null
+    try { result = JSON.parse(text) } catch { /* 保留原文 */ }
+    if (resp.ok && result?.code === 0) return result
+    lastError = text || ('HTTP ' + resp.status)
+    const throttled = resp.status === 429 || resp.status >= 500 || /Throttling|rate limit/i.test(text)
+    if (!throttled || attempt === 2) break
+    await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)))
+  }
+  throw new Error(lastError)
+}
+
 /** 保存资源列表（复刻 saveResourceList） */
 async function saveResourceList(resourceList: ResourceEntry[]): Promise<void> {
-  const token = localStorage.getItem('token')
   const data = aesEncrypt(JSON.stringify(resourceList))
-  const resp = await fetch(`${apiBase()}/CloudNotes/api/Resources/AddOrUpdate`, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': 'application/json; charset=UTF-8'
-    },
-    body: data
-  })
-  const result = await resp.json()
-  if (!resp.ok || result.code !== 0) throw new Error('保存资源失败: ' + JSON.stringify(result))
+  try {
+    await postEncryptedWithRetry(`${apiBase()}/CloudNotes/api/Resources/AddOrUpdate`, data)
+  } catch (error) {
+    throw new Error('保存资源失败: ' + formatError(error))
+  }
 }
 
 /** 保存笔记（复刻 saveNote） */
@@ -261,7 +280,6 @@ async function saveNote(
   fileUrl: string,
   parentId = '0'
 ): Promise<void> {
-  const token = localStorage.getItem('token')
   const data = aesEncrypt(
     JSON.stringify({
       fileId: customFileId,
@@ -271,16 +289,11 @@ async function saveNote(
       fileUrl
     })
   )
-  const resp = await fetch(`${apiBase()}/CloudNotes/api/Notes/AddOrUpdate`, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': 'application/json; charset=UTF-8'
-    },
-    body: data
-  })
-  const result = await resp.json()
-  if (!resp.ok || result.code !== 0) throw new Error('保存笔记失败: ' + JSON.stringify(result))
+  try {
+    await postEncryptedWithRetry(`${apiBase()}/CloudNotes/api/Notes/AddOrUpdate`, data)
+  } catch (error) {
+    throw new Error('保存笔记失败: ' + formatError(error))
+  }
 }
 
 export interface UploadPdfOptions {
@@ -389,6 +402,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
   const previewPages: PdfPageImage[] = []
   let noteRoot = ''
   let pageIndex = 0
+  let batchSts: StsCredential | null = null
 
   const uploadOnePage = async (img: PdfPageImage, total: number) => {
     if (img.blob.type !== 'image/webp') throw new Error('笔记图片必须为 WebP 格式')
@@ -401,7 +415,9 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
     for (const [fileIndex, resource] of resources.entries()) {
       assertSession()
       const remoteName = resource.type === 0 ? IMG_FILENAME : resource.rel
-      const uploadedUrl = await uploadFile(resource.blob, userId, 'note_v2', customFileId, pageHash + '/' + remoteName)
+      // 一次笔记上传只申请一次 STS；否则每页 10 个资源会触发学校 Throttling.User。
+      if (!batchSts) batchSts = await generateStsToken(userId, 'note_v2', customFileId)
+      const uploadedUrl = await uploadFile(resource.blob, userId, 'note_v2', customFileId, pageHash + '/' + remoteName, batchSts)
       if (!noteRoot) {
         const parsed = new URL(uploadedUrl)
         const suffix = pageHash + '/' + remoteName
