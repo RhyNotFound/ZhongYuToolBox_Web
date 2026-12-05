@@ -47,6 +47,8 @@ export async function noteAssistantQa(check: Check) {
   check(answerPlainText('a_{n+1}') === 'aₙ₊₁', '笔记助手：花括号下标')
   const structured = answerLines('# 小标题\n正文')
   check(structured.length === 2 && structured[0].heading && structured[0].text === '小标题' && !structured[1].heading, '笔记助手：保留正文小标题标记')
+  const boldStructured = answerLines('**一、小标题**\n正文')
+  check(boldStructured[0].heading && boldStructured[0].text === '一、小标题', '笔记助手：整行粗体作为小标题')
   check(answerPlainText('\\frac{1}{2}') === '(1)/(2)', '笔记助手：转换 LaTeX 分数')
   check(answerPlainText('\\frac{x^{2}}{2}') === '(x²)/(2)', '笔记助手：转换嵌套 LaTeX 分数')
   check(answerPlainText('\\sqrt{3}') === '√(3)', '笔记助手：转换 LaTeX 根号')

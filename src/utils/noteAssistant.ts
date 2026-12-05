@@ -298,9 +298,11 @@ export function answerLines(markdown: string): AnswerLine[] {
     .replace(/```[\s\S]*?```/g, block => block.replace(/```[a-zA-Z0-9_-]*\n?/g, ''))
   return source.split('\n').map(raw => {
     const heading = raw.match(/^#{1,6}\s+(.*)$/)
+    const boldHeading = !heading && raw.match(/^\s*(?:\*\*|__)(.+?)(?:\*\*|__)\s*$/)
+    const content = heading ? heading[1] : boldHeading ? boldHeading[1] : raw
     return {
-      text: answerPlainText(heading ? heading[1] : raw),
-      heading: !!heading
+      text: answerPlainText(content),
+      heading: !!(heading || boldHeading)
     }
   })
 }

@@ -13,8 +13,8 @@
     "answer": "Reply: 问题……（归档到 DeepSeek/编号，提问页在前、回答页在后）"
   },
   "checks": {
-    "bundledProtocol": 35,
-    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 35 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "bundledProtocol": 36,
+    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 36 项断言已在 Node 直接执行通过，并随 QA 包构建。",
     "latex": [
       "转换 LaTeX 分数",
       "转换 LaTeX 根号",

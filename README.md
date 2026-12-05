@@ -86,7 +86,7 @@ Windows 版新增「AI 笔记助手」：把云笔记本身当作消息队列，
 <p><img src="docs/screenshots/windows-ai-notes.png" alt="Windows AI 笔记助手设置页：文件夹、轮询间隔、AI 接口与运行日志" width="640"></p>
 <p><img src="docs/screenshots/ai-answer-page.png" alt="回答图片直接输出答案，右下角为 DeepSeek 图标与 deepseek 字样" width="640"></p>
 
-验证：协议纯函数与状态前缀回归 35 项通过；回答页主题与 LaTeX 转换测试通过；生产构建与原生自检通过。详见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-ai-notes-20261201.json](docs/verification/windows-ai-notes-20261201.json)。
+验证：协议纯函数与状态前缀回归 36 项通过；回答页主题与 LaTeX 转换测试通过；生产构建与原生自检通过。详见 [功能核查记录](docs/FEATURE_VERIFICATION.md) 与 [windows-ai-notes-20261201.json](docs/verification/windows-ai-notes-20261201.json)。
 
 ## 2026-10-18 · 退登、相册与上传修复
 
