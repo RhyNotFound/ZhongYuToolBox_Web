@@ -32,6 +32,7 @@ import {
   type ChatHistoryMessage
 } from '@/utils/aiClient'
 import { renderAnswerImages } from '@/utils/answerCanvas'
+import { ANSWER_CANVAS } from '@/utils/answerCanvas'
 import {
   FAILED_PREFIX,
   PROCESSING_PREFIX,
@@ -44,7 +45,6 @@ import {
 } from '@/utils/noteAssistant'
 import { resourceFetchUrl } from '@/utils/proxy'
 import { formatError } from '@/utils/errorText'
-import { NOTE_CANVAS } from '@/utils/noteCanvas'
 import type { PdfPageImage } from '@/utils/pdf'
 
 
@@ -276,7 +276,7 @@ async function collectQuestionPageBlobs(fileId: string): Promise<Blob[]> {
     const response = await fetch(resourceFetchUrl(url))
     if (!response.ok) continue
     const blob = await response.blob()
-    blobs.push(await toWebp(blob, NOTE_CANVAS.width, NOTE_CANVAS.height))
+    blobs.push(await toWebp(blob, ANSWER_CANVAS.width, ANSWER_CANVAS.height))
   }
   return blobs
 }
@@ -614,7 +614,7 @@ async function processQuestion(rootId: string, note: NoteItem, conversationId: n
 
   const answerPages = await renderAnswerImages(completion.text, question || 'AI 回答')
   if (!answerPages.length) throw new Error('回答图片生成失败')
-  log('info', '回答图片：' + answerPages.length + ' 页，' + NOTE_CANVAS.width + '×' + NOTE_CANVAS.height)
+  log('info', '回答图片：' + answerPages.length + ' 页，' + ANSWER_CANVAS.width + '×' + ANSWER_CANVAS.height)
   const combined: PdfPageImage[] = [
     ...questionPages.map((blob, index) => ({
       pageNum: index + 1,

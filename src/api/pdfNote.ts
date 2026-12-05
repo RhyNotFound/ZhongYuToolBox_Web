@@ -409,7 +409,7 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
     const pageHash = generatePageHash()
     const pageBase = '/storage/emulated/0/Android/data/com.friday.cloudsnote/userNote/' + userId + '/note/' + customFileId + '/' + pageHash
     const pageTemplates = await preparePageTemplates(templates, img.blob)
-    if (opts.replaceThumbnail) pageTemplates[TEMPLATE_SCREENSHOT] = await blobToPng(img.blob, 2200, 1309)
+    if (opts.replaceThumbnail) pageTemplates[TEMPLATE_SCREENSHOT] = await blobToPng(img.blob)
     const resources = [...TEMPLATE_FILES.map(rel => ({ rel, blob: pageTemplates[rel], type: rel.endsWith('.png') ? 2 : 1 })),
       { rel: 'res/image/' + IMG_FILENAME, blob: img.blob, type: 0 }]
     for (const [fileIndex, resource] of resources.entries()) {

@@ -4,11 +4,12 @@
  */
 import type { PdfPageImage } from './pdf'
 import { answerPlainText } from './noteAssistant'
-import { NOTE_CANVAS } from './noteCanvas'
 import { loadAnswerTheme, type AnswerAlign, type AnswerBrandPosition, type AnswerTheme } from './answerTheme'
 
-const PAGE_WIDTH = NOTE_CANVAS.width
-const PAGE_HEIGHT = NOTE_CANVAS.height
+/** 回答页与笔记模板统一为 2200×1309，避免预览/页面按不同比例二次缩放。 */
+export const ANSWER_CANVAS = Object.freeze({ width: 2200, height: 1309 })
+const PAGE_WIDTH = ANSWER_CANVAS.width
+const PAGE_HEIGHT = ANSWER_CANVAS.height
 const BRAND_COLOR = '#5786FE'
 const BRAND_FONT = '600 30px "Segoe UI", "Microsoft YaHei", sans-serif'
 

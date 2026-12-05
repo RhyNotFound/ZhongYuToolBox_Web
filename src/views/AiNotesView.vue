@@ -91,7 +91,7 @@
         <li>删除会话：<code>/ds 114 del</code>；查询余额与用量：<code>/money</code>。</li>
         <li>失败会标记为 <code>Failed/ds ...</code>；把标题改回 <code>/ds ...</code> 可以重新尝试。</li>
       </ol>
-      <p class="muted">回答笔记标题使用 Reply: 前缀，不会以 /ds 或 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2880×1800 笔记画布，旧回答笔记不会自动改变。</p>
+      <p class="muted">回答笔记标题使用 Reply: 前缀，不会以 /ds 或 /DeepSeek 开头，因此不会被再次处理。应用关闭后助手停止工作。新回答使用 2200×1309 笔记画布，旧回答笔记不会自动改变。</p>
     </el-card>
 
     <el-card class="block" header="运行日志">
