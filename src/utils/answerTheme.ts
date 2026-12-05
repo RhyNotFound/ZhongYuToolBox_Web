@@ -12,6 +12,7 @@ export interface AnswerTheme {
   titleSize: number
   bodyAlign: AnswerAlign
   bodySize: number
+  subheadingSize: number
   background: string
   text: string
   brandPosition: AnswerBrandPosition
@@ -29,6 +30,7 @@ export const DEFAULT_ANSWER_THEME: Readonly<AnswerTheme> = Object.freeze({
   titleSize: 64,
   bodyAlign: 'left',
   bodySize: 56,
+  subheadingSize: 64,
   background: '#ffffff',
   text: '#29242d',
   brandPosition: 'bottom-right',
@@ -65,6 +67,7 @@ export function loadAnswerTheme(): AnswerTheme {
       titleSize: number(saved?.titleSize, DEFAULT_ANSWER_THEME.titleSize, 24, 120),
       bodyAlign: ['left', 'center', 'right'].includes(saved?.bodyAlign) ? saved.bodyAlign : DEFAULT_ANSWER_THEME.bodyAlign,
       bodySize: number(saved?.bodySize, DEFAULT_ANSWER_THEME.bodySize, 20, 120),
+      subheadingSize: number(saved?.subheadingSize, DEFAULT_ANSWER_THEME.subheadingSize, 20, 120),
       background: color(saved?.background, DEFAULT_ANSWER_THEME.background),
       text: color(saved?.text, DEFAULT_ANSWER_THEME.text),
       brandPosition: ['bottom-right', 'bottom-left', 'top-right', 'top-left', 'hidden'].includes(saved?.brandPosition)

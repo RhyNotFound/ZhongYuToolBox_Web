@@ -3,7 +3,7 @@
  * 默认不显示标题；可在自定义主题中开启标题、调整对齐/字号/颜色和品牌位置。
  */
 import type { PdfPageImage } from './pdf'
-import { answerPlainText } from './noteAssistant'
+import { answerLines } from './noteAssistant'
 import { answerFontStack, loadAnswerTheme, type AnswerAlign, type AnswerBrandPosition, type AnswerTheme } from './answerTheme'
 
 /** 回答页与笔记模板统一为 2200×1309，避免预览/页面按不同比例二次缩放。 */
@@ -104,8 +104,12 @@ function drawAlignedLine(
   context.textAlign = 'left'
 }
 
-function bodyFont(theme: AnswerTheme): string {
-  return `${theme.bodySize}px ${answerFontStack(theme.fontFamily)}`
+function bodyFont(theme: AnswerTheme, size = theme.bodySize): string {
+  return `${size}px ${answerFontStack(theme.fontFamily)}`
+}
+
+function subheadingFont(theme: AnswerTheme): string {
+  return `600 ${theme.subheadingSize}px ${answerFontStack(theme.fontFamily)}`
 }
 
 function titleFont(theme: AnswerTheme): string {
@@ -114,8 +118,8 @@ function titleFont(theme: AnswerTheme): string {
 
 export async function renderAnswerImages(answer: string, fallbackTitle = ''): Promise<PdfPageImage[]> {
   if (typeof document === 'undefined') throw new Error('当前环境不支持画布渲染')
-  const text = answerPlainText(answer)
-  if (!text) throw new Error('AI 回答为空')
+  const lines = answerLines(answer)
+  if (!lines.some(line => line.text.trim())) throw new Error('AI 回答为空')
   const theme = loadAnswerTheme()
   const icon = await loadDeepSeekIcon()
   const pages: PdfPageImage[] = []
@@ -123,7 +127,6 @@ export async function renderAnswerImages(answer: string, fallbackTitle = ''): Pr
   const contentWidth = Math.max(200, PAGE_WIDTH - paddingX * 2)
   const titleText = (theme.title.trim() || fallbackTitle.trim()).slice(0, 120)
   const showTitle = theme.showTitle && !!titleText
-  const bodyLineHeight = Math.max(28, Math.round(theme.bodySize * 1.55))
   const titleLineHeight = Math.max(30, Math.round(theme.titleSize * 1.35))
   const bodyMaxY = PAGE_HEIGHT - Math.max(theme.paddingBottom, 90)
 
@@ -155,9 +158,9 @@ export async function renderAnswerImages(answer: string, fallbackTitle = ''): Pr
     if (!firstPage || !showTitle) return
     context.fillStyle = theme.text
     context.font = titleFont(theme)
-    const lines = wrapText(context, titleText, contentWidth)
+    const titleLines = wrapText(context, titleText, contentWidth)
     let titleY = Math.max(theme.paddingTop, titleLineHeight)
-    for (const line of lines) {
+    for (const line of titleLines) {
       drawAlignedLine(context, line, titleY, theme.titleAlign, paddingX)
       titleY += titleLineHeight
     }
@@ -167,16 +170,45 @@ export async function renderAnswerImages(answer: string, fallbackTitle = ''): Pr
   }
 
   drawTitle()
-  for (const line of wrapText(context, text, contentWidth)) {
-    if (y + bodyLineHeight > bodyMaxY) {
-      await flush()
-      if (pages.length >= 30) break
-      ;({ canvas, context } = newPage())
-      firstPage = false
-      y = theme.paddingTop
+  for (const sourceLine of lines) {
+    if (!sourceLine.text.trim()) {
+      y += Math.max(20, Math.round(theme.bodySize * 0.8))
+      continue
     }
-    if (line) drawAlignedLine(context, line, y, theme.bodyAlign, paddingX)
-    y += bodyLineHeight
+    if (sourceLine.heading) {
+      context.fillStyle = theme.text
+      context.font = subheadingFont(theme)
+      const lineHeight = Math.max(24, Math.round(theme.subheadingSize * 1.5))
+      const wrapped = wrapText(context, sourceLine.text, contentWidth)
+      for (const part of wrapped) {
+        if (y + lineHeight > bodyMaxY) {
+          await flush()
+          if (pages.length >= 30) break
+          ;({ canvas, context } = newPage())
+          firstPage = false
+          y = theme.paddingTop
+        }
+        drawAlignedLine(context, part, y, theme.bodyAlign, paddingX)
+        y += lineHeight
+      }
+      context.fillStyle = theme.text
+      context.font = bodyFont(theme)
+      continue
+    }
+    context.font = bodyFont(theme)
+    const wrapped = wrapText(context, sourceLine.text, contentWidth)
+    const lineHeight = Math.max(24, Math.round(theme.bodySize * 1.55))
+    for (const part of wrapped) {
+      if (y + lineHeight > bodyMaxY) {
+        await flush()
+        if (pages.length >= 30) break
+        ;({ canvas, context } = newPage())
+        firstPage = false
+        y = theme.paddingTop
+      }
+      drawAlignedLine(context, part, y, theme.bodyAlign, paddingX)
+      y += lineHeight
+    }
   }
   if (pages.length < 30) await flush()
   return pages

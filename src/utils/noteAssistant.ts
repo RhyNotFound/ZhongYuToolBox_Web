@@ -286,3 +286,21 @@ export function answerPlainText(markdown: string): string {
     .trim()
   return applySubSuperscripts(latexToPlain(text))
 }
+
+export interface AnswerLine {
+  text: string
+  heading: boolean
+}
+
+/** 按行保留 Markdown 标题标记，供回答画布分别设置正文/小标题字号。 */
+export function answerLines(markdown: string): AnswerLine[] {
+  const source = String(markdown || '')
+    .replace(/```[\s\S]*?```/g, block => block.replace(/```[a-zA-Z0-9_-]*\n?/g, ''))
+  return source.split('\n').map(raw => {
+    const heading = raw.match(/^#{1,6}\s+(.*)$/)
+    return {
+      text: answerPlainText(heading ? heading[1] : raw),
+      heading: !!heading
+    }
+  })
+}

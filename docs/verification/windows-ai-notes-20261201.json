@@ -13,8 +13,8 @@
     "answer": "Reply: 问题……（归档到 DeepSeek/编号，提问页在前、回答页在后）"
   },
   "checks": {
-    "bundledProtocol": 34,
-    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 34 项断言已在 Node 直接执行通过，并随 QA 包构建。",
+    "bundledProtocol": 35,
+    "bundledProtocolNote": "tests/note-assistant-qa.ts 的 35 项断言已在 Node 直接执行通过，并随 QA 包构建。",
     "latex": [
       "转换 LaTeX 分数",
       "转换 LaTeX 根号",
@@ -37,7 +37,9 @@
       "主题背景色生效",
       "品牌标识移动到左上角",
       "品牌标识不再出现在右下角",
-      "回复字体与标题粗体设置可保存并应用"
+      "回复字体与标题粗体设置可保存并应用",
+      "正文小标题字号可设置",
+      "数字设置使用进度条并可方向键调整"
     ],
     "ui": [
       "AI 笔记助手页面可打开",

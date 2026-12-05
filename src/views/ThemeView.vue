@@ -133,7 +133,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="标题字号">
-            <el-input-number v-model="answerTheme.titleSize" :min="24" :max="120" :step="2" controls-position="right" style="width: 100%" />
+            <MinecraftSlider v-model="answerTheme.titleSize" :min="24" :max="120" :step="2" unit="px" />
           </el-form-item>
           <el-form-item label="正文对齐">
             <el-select v-model="answerTheme.bodyAlign">
@@ -143,16 +143,10 @@
             </el-select>
           </el-form-item>
           <el-form-item label="正文字号">
-            <el-input-number v-model="answerTheme.bodySize" :min="20" :max="120" :step="2" controls-position="right" style="width: 100%" />
+            <MinecraftSlider v-model="answerTheme.bodySize" :min="20" :max="120" :step="2" unit="px" />
           </el-form-item>
-          <el-form-item label="页面上留白">
-            <el-input-number v-model="answerTheme.paddingTop" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="页面下留白">
-            <el-input-number v-model="answerTheme.paddingBottom" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="左右留白">
-            <el-input-number v-model="answerTheme.paddingX" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
+          <el-form-item label="正文小标题字号">
+            <MinecraftSlider v-model="answerTheme.subheadingSize" :min="20" :max="120" :step="2" unit="px" />
           </el-form-item>
           <el-form-item label="DeepSeek 标识位置">
             <el-select v-model="answerTheme.brandPosition">
@@ -163,14 +157,25 @@
               <el-option label="隐藏" value="hidden" />
             </el-select>
           </el-form-item>
+          <el-form-item label="页面上留白">
+            <MinecraftSlider v-model="answerTheme.paddingTop" :min="0" :max="400" :step="10" unit="px" />
+          </el-form-item>
+          <el-form-item label="页面下留白">
+            <MinecraftSlider v-model="answerTheme.paddingBottom" :min="0" :max="400" :step="10" unit="px" />
+          </el-form-item>
         </div>
 
-        <el-form-item label="页面标题">
-          <div class="row">
-            <el-switch v-model="answerTheme.showTitle" active-text="显示标题" />
-            <el-input v-model="answerTheme.title" maxlength="80" placeholder="留空时使用提问文字" />
-          </div>
-        </el-form-item>
+        <div class="form-grid">
+          <el-form-item label="页面标题">
+            <div class="row">
+              <el-switch v-model="answerTheme.showTitle" active-text="显示标题" />
+              <el-input v-model="answerTheme.title" maxlength="80" placeholder="留空时使用提问文字" />
+            </div>
+          </el-form-item>
+          <el-form-item label="左右留白">
+            <MinecraftSlider v-model="answerTheme.paddingX" :min="0" :max="400" :step="10" unit="px" />
+          </el-form-item>
+        </div>
 
         <div class="form-grid">
           <el-form-item label="回复字体">
@@ -217,6 +222,12 @@
             :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px', fontWeight: answerTheme.titleBold ? 700 : 400, fontFamily: answerTheme.fontFamily }"
           >
             {{ answerTheme.title || '示例标题' }}
+          </div>
+          <div
+            class="answer-preview-subheading"
+            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.subheadingSize / 4 + 'px', fontFamily: answerTheme.fontFamily }"
+          >
+            小标题示例
           </div>
           <div
             class="answer-preview-body"
@@ -270,6 +281,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, RefreshLeft } from '@element-plus/icons-vue'
+import MinecraftSlider from '@/components/MinecraftSlider.vue'
 import {
   DEFAULT_CJK_FONT,
   DEFAULT_LATIN_FONT,
@@ -464,6 +476,11 @@ onMounted(() => {
   margin: 6px 0 0;
 }
 .font-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
@@ -669,6 +686,11 @@ onMounted(() => {
 .answer-preview-body {
   line-height: 1.55;
   opacity: 0.9;
+}
+.answer-preview-subheading {
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 8px 0 6px;
 }
 .answer-preview-brand {
   position: absolute;
