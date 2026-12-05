@@ -504,7 +504,9 @@ watch(
 /* 手机上让 AI 回答页贴边显示，真正按屏幕宽度铺满。 */
 .note-detail.is-ai-answer .preview-body {
   padding: 0;
-  overflow-x: hidden;
+  overflow: visible;
+  min-height: 0;
+  flex: 0 0 auto;
 }
 .page-content.is-ai-answer {
   width: 100%;

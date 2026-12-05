@@ -28,9 +28,9 @@ export const DEFAULT_ANSWER_THEME: Readonly<AnswerTheme> = Object.freeze({
   background: '#ffffff',
   text: '#29242d',
   brandPosition: 'bottom-right',
-  paddingTop: 80,
-  paddingBottom: 80,
-  paddingX: 60
+  paddingTop: 120,
+  paddingBottom: 120,
+  paddingX: 20
 })
 
 const KEY = 'aoki-answer-theme-v1'
