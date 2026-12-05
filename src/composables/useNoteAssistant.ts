@@ -492,7 +492,8 @@ async function uploadGeneratedPages(folderId: string, title: string, pages: PdfP
     noteName: title,
     parentId: folderId,
     fileId: answerFileId,
-    replaceThumbnail: true
+    replaceThumbnail: true,
+    largePage: true
   })
   if (!(await answerIsVisible(folderId, answerFileId))) {
     throw new Error('回答笔记校验失败：目标文件夹中没有找到刚创建的回答，未标记完成')

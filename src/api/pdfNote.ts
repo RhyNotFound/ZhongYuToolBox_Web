@@ -306,6 +306,8 @@ export interface UploadPdfOptions {
   parentId?: string
   /** 用真实页面图替换模板里的 screenshot.png 占位缩略图 */
   replaceThumbnail?: boolean
+  /** 将模板内容框从 1675×1047 扩大到整页 2200×1309（仅用于回答页） */
+  largePage?: boolean
   /** Windows default: rotate each portrait page counterclockwise 90 degrees locally. */
   autoLandscape?: boolean
   /** Stable ID for a batch item, reused on retry to avoid duplicate notes. */
@@ -362,6 +364,38 @@ export async function preparePageTemplates(templates: Record<string, Blob>, imag
   return result
 }
 
+function patchFloat(bytes: Uint8Array, from: number, to: number): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let count = 0
+  for (let i = 0; i <= bytes.length - 4; i++) {
+    const value = view.getFloat32(i, true)
+    if (Number.isFinite(value) && Math.abs(value - from) < 0.05) {
+      view.setFloat32(i, to, true)
+      count++
+      i += 3
+    }
+  }
+  return count
+}
+
+/** 扩大模板内容框并清除 1675×1047 居中偏移；仅改变浮点字段，不改变 protobuf 长度。 */
+async function expandTemplatePage(templates: Record<string, Blob>): Promise<Record<string, Blob>> {
+  const result = { ...templates }
+  const commandKey = TEMPLATE_FILES.find(name => name.endsWith('_command.bin'))
+  const snapshotKey = TEMPLATE_FILES.find(name => name.endsWith('/snapshot.bin'))
+  for (const key of [commandKey, snapshotKey]) {
+    if (!key || !templates[key]) continue
+    const bytes = new Uint8Array(await templates[key].arrayBuffer())
+    patchFloat(bytes, 1675, 2200)
+    patchFloat(bytes, 1047, 1309)
+    // snapshot.bin 里的居中偏移 (2200-1675)/2、(1309-1047)/2
+    patchFloat(bytes, 262.24, 0)
+    patchFloat(bytes, 130.9, 0)
+    result[key] = new Blob([bytes], { type: templates[key].type })
+  }
+  return result
+}
+
 /** PDF 上传为云笔记主流程（复刻 uploadPdfAsNote） */
 export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageImage[]> {
   const { noteName, onProgress, parentId = '0' } = opts
@@ -387,7 +421,8 @@ export async function uploadPdfAsNote(opts: UploadPdfOptions): Promise<PdfPageIm
 
   // 步骤1：加载模板文件
   report(5, '正在加载模板文件...')
-  const templates = await loadTemplateFiles()
+  let templates = await loadTemplateFiles()
+  if (opts.largePage) templates = await expandTemplatePage(templates)
 
   const userId = getUserIdFromToken()
   assertSession()
