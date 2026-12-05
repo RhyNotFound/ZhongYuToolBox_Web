@@ -121,6 +121,104 @@
       </div>
     </el-card>
 
+    <el-card class="block" header="AI 助手回复页面">
+      <p class="muted">只影响 AI 笔记助手生成的回答图片，不会改变应用界面。可分别设置标题/正文的对齐、字号、背景与文字颜色，以及右下角 DeepSeek 标识的位置。</p>
+      <el-form label-position="top">
+        <div class="form-grid">
+          <el-form-item label="标题对齐">
+            <el-select v-model="answerTheme.titleAlign">
+              <el-option label="靠左" value="left" />
+              <el-option label="居中" value="center" />
+              <el-option label="靠右" value="right" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="标题字号">
+            <el-input-number v-model="answerTheme.titleSize" :min="24" :max="120" :step="2" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="正文对齐">
+            <el-select v-model="answerTheme.bodyAlign">
+              <el-option label="靠左" value="left" />
+              <el-option label="居中" value="center" />
+              <el-option label="靠右" value="right" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="正文字号">
+            <el-input-number v-model="answerTheme.bodySize" :min="20" :max="120" :step="2" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="页面上留白">
+            <el-input-number v-model="answerTheme.paddingTop" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="页面下留白">
+            <el-input-number v-model="answerTheme.paddingBottom" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="左右留白">
+            <el-input-number v-model="answerTheme.paddingX" :min="0" :max="400" :step="10" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="DeepSeek 标识位置">
+            <el-select v-model="answerTheme.brandPosition">
+              <el-option label="右下角" value="bottom-right" />
+              <el-option label="左下角" value="bottom-left" />
+              <el-option label="右上角" value="top-right" />
+              <el-option label="左上角" value="top-left" />
+              <el-option label="隐藏" value="hidden" />
+            </el-select>
+          </el-form-item>
+        </div>
+
+        <el-form-item label="页面标题">
+          <div class="row">
+            <el-switch v-model="answerTheme.showTitle" active-text="显示标题" />
+            <el-input v-model="answerTheme.title" maxlength="80" placeholder="留空时使用提问文字" />
+          </div>
+        </el-form-item>
+
+        <div class="color-grid">
+          <div class="color-field">
+            <label class="field-label">回答页背景</label>
+            <div class="color-control">
+              <el-color-picker v-model="answerTheme.background" :predefine="PREDEFINE_COLORS" aria-label="选择回答页背景颜色" />
+              <el-input v-model="answerTheme.background" maxlength="7" spellcheck="false" placeholder="#ffffff" />
+            </div>
+          </div>
+          <div class="color-field">
+            <label class="field-label">回答页文字</label>
+            <div class="color-control">
+              <el-color-picker v-model="answerTheme.text" :predefine="PREDEFINE_COLORS" aria-label="选择回答页文字颜色" />
+              <el-input v-model="answerTheme.text" maxlength="7" spellcheck="false" placeholder="#29242d" />
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="answer-preview"
+          :style="{ background: answerTheme.background, color: answerTheme.text, paddingTop: answerTheme.paddingTop / 4 + 'px', paddingBottom: answerTheme.paddingBottom / 4 + 'px', paddingLeft: answerTheme.paddingX / 4 + 'px', paddingRight: answerTheme.paddingX / 4 + 'px' }"
+        >
+          <div
+            v-if="answerTheme.showTitle"
+            class="answer-preview-title"
+            :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px' }"
+          >
+            {{ answerTheme.title || '示例标题' }}
+          </div>
+          <div
+            class="answer-preview-body"
+            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.bodySize / 4 + 'px' }"
+          >
+            示例回答正文：H₂SO₄ 与 x² 会按当前字号、对齐和颜色渲染。
+          </div>
+          <span
+            v-if="answerTheme.brandPosition !== 'hidden'"
+            class="answer-preview-brand"
+            :class="'is-' + answerTheme.brandPosition"
+          >deepseek</span>
+        </div>
+
+        <div class="actions">
+          <el-button :icon="RefreshLeft" @click="resetAnswerTheme">恢复回答页默认主题</el-button>
+        </div>
+      </el-form>
+    </el-card>
+
     <el-card class="block" header="效果预览">
       <div class="demo">
         <aside class="demo-menu">
@@ -175,6 +273,7 @@ import {
   installedFonts,
   loadInstalledFonts
 } from '@/composables/useInstalledFonts'
+import { answerTheme, resetAnswerTheme } from '@/composables/useAnswerTheme'
 
 const PREDEFINE_COLORS = [
   '#f0eee9', '#ffffff', '#f4ecd8', '#e8f1ec', '#e8eef7',
@@ -305,6 +404,7 @@ async function resetAll() {
     return
   }
   resetCustomTheme()
+  resetAnswerTheme()
   backgroundDraft.value = customTheme.background
   textDraft.value = customTheme.text
   ElMessage.success('已恢复默认外观')
@@ -535,6 +635,33 @@ onMounted(() => {
   flex-wrap: wrap;
   margin: 4px 0 8px;
 }
+.answer-preview {
+  position: relative;
+  min-height: 180px;
+  margin: 14px 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.answer-preview-title {
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+.answer-preview-body {
+  line-height: 1.55;
+  opacity: 0.9;
+}
+.answer-preview-brand {
+  position: absolute;
+  color: #5786fe;
+  font-size: 12px;
+  font-weight: 600;
+}
+.answer-preview-brand.is-bottom-right { right: 12px; bottom: 8px; }
+.answer-preview-brand.is-bottom-left { left: 12px; bottom: 8px; }
+.answer-preview-brand.is-top-right { right: 12px; top: 8px; }
+.answer-preview-brand.is-top-left { left: 12px; top: 8px; }
 @media (max-width: 767px) {
   .color-grid {
     grid-template-columns: 1fr;

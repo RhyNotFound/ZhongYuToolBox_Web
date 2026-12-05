@@ -5,10 +5,9 @@
  *   /ds [1-256] 问题……          → 待处理（兼容旧版 /DS、/DeepSeek）
  *   /ds [1-256] del             → 删除会话
  *   /money                      → 余额与 token 用量
- *   /math y=x^2                 → 函数图像
- *   Processing /ds ...          → 已取走，正在处理
- *   Processed /ds ...           → 已生成回答
- *   Failed /ds ...              → 失败，需人工处理
+ *   Processing/ds ...           → 已取走，正在处理
+ *   Processed/ds ...            → 已生成回答
+ *   Failed/ds ...               → 失败，需人工处理
  *
  * 提问笔记使用图片/PDF 笔记；回答会渲染为图片页并新建一条图片笔记。
  * 定时器只在应用打开期间运行；所有数据都走当前登录账号的官方接口。
@@ -33,7 +32,6 @@ import {
   type ChatHistoryMessage
 } from '@/utils/aiClient'
 import { renderAnswerImages } from '@/utils/answerCanvas'
-import { renderFunctionPlot } from '@/utils/functionPlot'
 import {
   FAILED_PREFIX,
   PROCESSING_PREFIX,
@@ -561,7 +559,7 @@ async function processMoney(rootId: string, note: NoteItem): Promise<void> {
     '',
     '说明：余额来自当前配置的 DeepSeek 官方账户；Token 用量为本机助手累计，不含其他客户端。'
   ].join('\n')
-  const pages = await renderAnswerImages(text)
+  const pages = await renderAnswerImages(text, '余额与用量')
   if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
   try {
     await uploadGeneratedPages(rootId, 'Reply: 余额与用量', pages)
@@ -570,20 +568,6 @@ async function processMoney(rootId: string, note: NoteItem): Promise<void> {
   }
   await renameTo(rootId, note.fileId, withStatusPrefix(originalTitle, READ_PREFIX))
   log('success', '已生成余额与用量：' + originalTitle)
-}
-
-async function processMath(rootId: string, note: NoteItem, expression: string): Promise<void> {
-  const originalTitle = String(note.fileName || '')
-  if (!expression.trim()) throw new Error('/math 标题后需要函数表达式，例如 /math y=x^2')
-  const page = await renderFunctionPlot(expression)
-  if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
-  try {
-    await uploadGeneratedPages(rootId, 'Reply: 函数图像 ' + expression.slice(0, 30), [page])
-  } finally {
-    if (page.url) URL.revokeObjectURL(page.url)
-  }
-  await renameTo(rootId, note.fileId, withStatusPrefix(originalTitle, READ_PREFIX))
-  log('success', '已生成函数图像：' + originalTitle)
 }
 
 async function processQuestion(rootId: string, note: NoteItem, conversationId: number, question: string): Promise<void> {
@@ -628,7 +612,7 @@ async function processQuestion(rootId: string, note: NoteItem, conversationId: n
   addUsage(completion.usage)
   if (!(await ensureSession())) throw new Error('身份失效：登录已过期，请重新登录')
 
-  const answerPages = await renderAnswerImages(completion.text)
+  const answerPages = await renderAnswerImages(completion.text, question || 'AI 回答')
   if (!answerPages.length) throw new Error('回答图片生成失败')
   log('info', '回答图片：' + answerPages.length + ' 页，' + NOTE_CANVAS.width + '×' + NOTE_CANVAS.height)
   const combined: PdfPageImage[] = [
@@ -669,8 +653,6 @@ async function processNote(rootId: string, note: NoteItem): Promise<void> {
       await processDelete(rootId, note, command.conversationId)
     } else if (command.type === 'money') {
       await processMoney(rootId, note)
-    } else if (command.type === 'math') {
-      await processMath(rootId, note, command.text)
     } else {
       await processQuestion(rootId, note, command.conversationId, command.text)
     }

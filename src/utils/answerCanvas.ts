@@ -1,21 +1,16 @@
 /**
- * 把 AI 回答直接渲染成笔记单页画布尺寸（2880×1800）的图片页。
- * 页面不输出“答：/Reply:”等标题，只放回答正文；右下角加 DeepSeek 图标与字样。
+ * 把 AI 回答渲染成笔记单页画布尺寸（2880×1800）的图片页。
+ * 默认不显示标题；可在自定义主题中开启标题、调整对齐/字号/颜色和品牌位置。
  */
 import type { PdfPageImage } from './pdf'
 import { answerPlainText } from './noteAssistant'
 import { NOTE_CANVAS } from './noteCanvas'
+import { loadAnswerTheme, type AnswerAlign, type AnswerBrandPosition, type AnswerTheme } from './answerTheme'
 
 const PAGE_WIDTH = NOTE_CANVAS.width
 const PAGE_HEIGHT = NOTE_CANVAS.height
-const MARGIN_X = 100
-const MARGIN_TOP = 90
-const MARGIN_BOTTOM = 100
-const BODY_FONT = '56px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif'
-const META_FONT = '30px "Segoe UI", "Microsoft YaHei", sans-serif'
-const BRAND_FONT = '600 30px "Segoe UI", "Microsoft YaHei", sans-serif'
-const LINE_HEIGHT = 88
 const BRAND_COLOR = '#5786FE'
+const BRAND_FONT = '600 30px "Segoe UI", "Microsoft YaHei", sans-serif'
 
 export async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return null
@@ -28,33 +23,36 @@ export async function loadDeepSeekIcon(): Promise<HTMLImageElement | null> {
   })
 }
 
-export function drawDeepSeekBrand(context: CanvasRenderingContext2D, icon: HTMLImageElement | null) {
+function drawBrand(
+  context: CanvasRenderingContext2D,
+  icon: HTMLImageElement | null,
+  position: AnswerBrandPosition,
+  margin: number
+) {
+  if (position === 'hidden') return
   const label = 'deepseek'
-  const footerY = PAGE_HEIGHT - 56
-  context.fillStyle = '#69606f'
-  context.font = META_FONT
-  context.fillText('AI 生成 · 请核对答案', MARGIN_X, footerY)
-
+  const textY = position.startsWith('top') ? 56 : PAGE_HEIGHT - 56
   context.font = BRAND_FONT
   const textWidth = context.measureText(label).width
-  const right = PAGE_WIDTH - MARGIN_X
-  const textX = right - textWidth
   const iconSize = 34
-  const iconX = textX - iconSize - 12
+  const left = margin
+  const right = PAGE_WIDTH - margin
+  const textX = position.endsWith('right') ? right - textWidth : left + iconSize + 12
+  const iconX = position.endsWith('right') ? textX - iconSize - 12 : left
   if (icon) {
-    context.drawImage(icon, iconX, footerY - iconSize + 8, iconSize, iconSize)
+    context.drawImage(icon, iconX, textY - iconSize + 8, iconSize, iconSize)
   } else {
     context.fillStyle = BRAND_COLOR
     context.beginPath()
-    context.roundRect(iconX, footerY - iconSize + 8, iconSize, iconSize, 8)
+    context.roundRect(iconX, textY - iconSize + 8, iconSize, iconSize, 8)
     context.fill()
     context.fillStyle = '#ffffff'
     context.font = '600 17px "Segoe UI", sans-serif'
-    context.fillText('DS', iconX + 6, footerY - 8)
+    context.fillText('DS', iconX + 6, textY - 8)
     context.font = BRAND_FONT
   }
   context.fillStyle = BRAND_COLOR
-  context.fillText(label, textX, footerY)
+  context.fillText(label, textX, textY)
 }
 
 function wrapText(context: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -64,7 +62,6 @@ function wrapText(context: CanvasRenderingContext2D, text: string, maxWidth: num
       lines.push('')
       continue
     }
-    // 中文按字、英文按词；超长英文串再按字符拆开。
     const tokens = paragraph.match(/[\u4e00-\u9fff]|[^\s\u4e00-\u9fff]+|\s+/g) || [paragraph]
     let line = ''
     const pushLine = () => { lines.push(line.replace(/\s+$/, '')); line = '' }
@@ -91,12 +88,43 @@ function wrapText(context: CanvasRenderingContext2D, text: string, maxWidth: num
   return lines
 }
 
-export async function renderAnswerImages(answer: string): Promise<PdfPageImage[]> {
+function drawAlignedLine(
+  context: CanvasRenderingContext2D,
+  line: string,
+  y: number,
+  align: AnswerAlign,
+  paddingX: number
+) {
+  const left = paddingX
+  const right = PAGE_WIDTH - paddingX
+  const x = align === 'center' ? PAGE_WIDTH / 2 : align === 'right' ? right : left
+  context.textAlign = align
+  context.fillText(line, x, y)
+  context.textAlign = 'left'
+}
+
+function bodyFont(theme: AnswerTheme): string {
+  return `${theme.bodySize}px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
+}
+
+function titleFont(theme: AnswerTheme): string {
+  return `600 ${theme.titleSize}px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
+}
+
+export async function renderAnswerImages(answer: string, fallbackTitle = ''): Promise<PdfPageImage[]> {
   if (typeof document === 'undefined') throw new Error('当前环境不支持画布渲染')
   const text = answerPlainText(answer)
   if (!text) throw new Error('AI 回答为空')
+  const theme = loadAnswerTheme()
   const icon = await loadDeepSeekIcon()
   const pages: PdfPageImage[] = []
+  const paddingX = theme.paddingX
+  const contentWidth = Math.max(200, PAGE_WIDTH - paddingX * 2)
+  const titleText = (theme.title.trim() || fallbackTitle.trim()).slice(0, 120)
+  const showTitle = theme.showTitle && !!titleText
+  const bodyLineHeight = Math.max(28, Math.round(theme.bodySize * 1.55))
+  const titleLineHeight = Math.max(30, Math.round(theme.titleSize * 1.35))
+  const bodyMaxY = PAGE_HEIGHT - Math.max(theme.paddingBottom, 90)
 
   const newPage = () => {
     const canvas = document.createElement('canvas')
@@ -104,33 +132,50 @@ export async function renderAnswerImages(answer: string): Promise<PdfPageImage[]
     canvas.height = PAGE_HEIGHT
     const context = canvas.getContext('2d')
     if (!context) throw new Error('无法创建绘图上下文')
-    context.fillStyle = '#ffffff'
+    context.fillStyle = theme.background
     context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
-    context.fillStyle = '#29242d'
-    context.font = BODY_FONT
+    context.fillStyle = theme.text
+    context.font = bodyFont(theme)
     return { canvas, context }
   }
 
   let { canvas, context } = newPage()
-  let y = MARGIN_TOP
-  const maxY = PAGE_HEIGHT - MARGIN_BOTTOM
+  let y = theme.paddingTop
+  let firstPage = true
 
   const flush = async () => {
-    drawDeepSeekBrand(context, icon)
+    drawBrand(context, icon, theme.brandPosition, Math.max(40, paddingX))
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.92))
     if (!blob) throw new Error('回答图片生成失败')
     pages.push({ pageNum: pages.length + 1, blob, url: URL.createObjectURL(blob) })
   }
 
-  for (const line of wrapText(context, text, PAGE_WIDTH - MARGIN_X * 2)) {
-    if (y + LINE_HEIGHT > maxY) {
+  const drawTitle = () => {
+    if (!firstPage || !showTitle) return
+    context.fillStyle = theme.text
+    context.font = titleFont(theme)
+    const lines = wrapText(context, titleText, contentWidth)
+    let titleY = Math.max(theme.paddingTop, titleLineHeight)
+    for (const line of lines) {
+      drawAlignedLine(context, line, titleY, theme.titleAlign, paddingX)
+      titleY += titleLineHeight
+    }
+    y = titleY + Math.round(theme.bodySize * 0.35)
+    context.fillStyle = theme.text
+    context.font = bodyFont(theme)
+  }
+
+  drawTitle()
+  for (const line of wrapText(context, text, contentWidth)) {
+    if (y + bodyLineHeight > bodyMaxY) {
       await flush()
       if (pages.length >= 30) break
       ;({ canvas, context } = newPage())
-      y = MARGIN_TOP
+      firstPage = false
+      y = theme.paddingTop
     }
-    if (line) context.fillText(line, MARGIN_X, y)
-    y += LINE_HEIGHT
+    if (line) drawAlignedLine(context, line, y, theme.bodyAlign, paddingX)
+    y += bodyLineHeight
   }
   if (pages.length < 30) await flush()
   return pages

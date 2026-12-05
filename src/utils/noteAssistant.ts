@@ -4,28 +4,27 @@
  * 提问：/ds [1-256] 问题……（兼容旧版 /DS、/DeepSeek）
  * 删除：/ds [1-256] del
  * 余额：/money
- * 绘图：/math y=x^2
- * 处理：Processing ...
- * 完成：Processed ...
- * 失败：Failed ...
+ * 处理：Processing/ds ...
+ * 完成：Processed/ds ...
+ * 失败：Failed/ds ...
  */
 
 export const QUESTION_PREFIX = '/ds'
-export const PROCESSING_PREFIX = 'Processing '
-export const READ_PREFIX = 'Processed '
-export const FAILED_PREFIX = 'Failed '
+export const PROCESSING_PREFIX = 'Processing'
+export const READ_PREFIX = 'Processed'
+export const FAILED_PREFIX = 'Failed'
 
 /** 旧版本状态前缀，继续识别，避免旧笔记卡住。 */
-const LEGACY_STATUS_PREFIXES = ['[处理中] ', '[已读] ', '[失败] ']
+const LEGACY_STATUS_PREFIXES = ['[处理中]', '[已读]', '[失败]']
 const STATUS_PREFIXES = [PROCESSING_PREFIX, READ_PREFIX, FAILED_PREFIX, ...LEGACY_STATUS_PREFIXES]
 
-export type CommandType = 'question' | 'delete' | 'money' | 'math'
+export type CommandType = 'question' | 'delete' | 'money'
 
 export interface ParsedCommand {
   type: CommandType
   /** 会话编号，1-256；没有编号时默认 1。 */
   conversationId: number
-  /** 去掉命令后的文本（问题或函数表达式）。 */
+  /** 去掉命令后的文本（问题）。 */
   text: string
 }
 
@@ -56,7 +55,6 @@ function hasStatusPrefix(title: string): boolean {
  * - `/ds 114 问题`：会话 114
  * - `/ds 114 del`：删除会话 114
  * - `/money`：查询余额与用量
- * - `/math y=x^2`：绘制函数
  */
 export function parseCommand(title: string): ParsedCommand | null {
   const name = stripStatusPrefix(title)
@@ -64,9 +62,6 @@ export function parseCommand(title: string): ParsedCommand | null {
 
   if (/^\/money(?:\s+|$)/i.test(name)) {
     return { type: 'money', conversationId: 1, text: '' }
-  }
-  if (/^\/math(?:\s+|$)/i.test(name)) {
-    return { type: 'math', conversationId: 1, text: name.replace(/^\/math(?:\s+|$)/i, '').trim() }
   }
 
   const match = name.match(/^\/(?:ds|deepseek)(?:\s+|$)([\s\S]*)$/i)
@@ -102,7 +97,7 @@ export function isPendingCommandTitle(title: string): boolean {
 /** 是否处于 Processing 状态（兼容旧版 [处理中]）。 */
 export function isProcessingTitle(title: string): boolean {
   const name = String(title || '').trim()
-  return name.startsWith(PROCESSING_PREFIX) || name.startsWith('[处理中] ')
+  return name.startsWith(PROCESSING_PREFIX) || name.startsWith('[处理中]')
 }
 
 /** 去掉命令前缀后的提问文本；不是提问时返回空字符串。 */
@@ -178,6 +173,102 @@ export function applySubSuperscripts(text: string): string {
     .replace(/\^([A-Za-z])/g, (_, value) => toScript(String(value), SUPERSCRIPT))
 }
 
+const GREEK: Record<string, string> = {
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', zeta: 'ζ',
+  eta: 'η', theta: 'θ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ',
+  nu: 'ν', xi: 'ξ', omicron: 'ο', pi: 'π', rho: 'ρ', sigma: 'σ',
+  tau: 'τ', upsilon: 'υ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π',
+  Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω'
+}
+
+const LATEX_SYMBOLS: Record<string, string> = {
+  times: '×', div: '÷', cdot: '·', pm: '±', mp: '∓', le: '≤', leq: '≤',
+  ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡',
+  infty: '∞', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆',
+  cup: '∪', cap: '∩', to: '→', rightarrow: '→', leftarrow: '←',
+  Leftrightarrow: '⇔', Rightarrow: '⇒', sum: 'Σ', prod: '∏',
+  int: '∫', oint: '∮', partial: '∂', nabla: '∇', angle: '∠',
+  perp: '⊥', parallel: '∥', degree: '°', circ: '∘', prime: '′',
+  ldots: '…', cdots: '⋯', therefore: '∴', because: '∵'
+}
+
+function chemistryToPlain(source: string): string {
+  return applySubSuperscripts(
+    String(source || '')
+      .replace(/([A-Za-z\)\]])(\d+)/g, '$1_$2')
+      .replace(/\^(\d*[+-])/g, '^$1')
+  )
+}
+
+function readGroup(source: string, start: number): { text: string; end: number } | null {
+  if (source[start] !== '{') return null
+  let depth = 0
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === '{') depth++
+    else if (source[i] === '}') {
+      depth--
+      if (depth === 0) return { text: source.slice(start + 1, i), end: i + 1 }
+    }
+  }
+  return null
+}
+
+/** 递归展开 \frac/\dfrac，支持嵌套花括号（如 \frac{x^{2}}{2}）。 */
+function expandFractions(source: string): string {
+  let text = String(source || '')
+  let output = ''
+  let index = 0
+  while (index < text.length) {
+    const match = /^\\(?:d?frac)\s*/.exec(text.slice(index))
+    if (!match) {
+      output += text[index++]
+      continue
+    }
+    const firstStart = index + match[0].length
+    const first = readGroup(text, firstStart)
+    if (!first) {
+      output += text[index++]
+      continue
+    }
+    const secondStart = first.end
+    const second = readGroup(text, secondStart)
+    if (!second) {
+      output += text[index++]
+      continue
+    }
+    output += `(${expandFractions(first.text)})/(${expandFractions(second.text)})`
+    index = second.end
+  }
+  return output
+}
+
+/** 把常见 LaTeX 命令转成画布可显示的 Unicode/纯文本，避免出现裸露的 \\frac、\\sqrt。 */
+export function latexToPlain(source: string): string {
+  let text = expandFractions(String(source || ''))
+  text = text
+    .replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*/g, '')
+    .replace(/\\displaystyle\s*/g, '')
+    .replace(/\\text\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\(?:mathrm|mathbf|mathit|mathsf|mathtt|operatorname)\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\ce\s*\{([^{}]*)\}/g, (_, value) => chemistryToPlain(String(value)))
+    .replace(/\\pu\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\dfrac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, '($1)√($2)')
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
+    .replace(/\\(?:overline|vec|overrightarrow|widehat)\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\([{}])/g, '$1')
+    .replace(/\\begin\{[^{}]+\}/g, '')
+    .replace(/\\end\{[^{}]+\}/g, '')
+    .replace(/\\\\/g, '\n')
+    .replace(/&/g, ' ')
+    .replace(/\\(?:quad|qquad)\s*/g, '  ')
+    .replace(/\\[,;:!]\s*/g, ' ')
+    .replace(/\\([A-Za-z]+)/g, (_, name) => LATEX_SYMBOLS[name] || GREEK[name] || '')
+  return text
+}
+
 /** 把 Markdown 简化成适合画布排版的纯文本，保留段落与列表，并修复上下标。 */
 export function answerPlainText(markdown: string): string {
   const text = String(markdown || '')
@@ -193,5 +284,5 @@ export function answerPlainText(markdown: string): string {
     .replace(/^[ \t]*[-*+][ \t]+/gm, '• ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
-  return applySubSuperscripts(text)
+  return applySubSuperscripts(latexToPlain(text))
 }

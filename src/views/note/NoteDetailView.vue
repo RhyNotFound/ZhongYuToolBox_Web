@@ -1,5 +1,5 @@
 <template>
-  <div class="note-detail" :class="{ 'is-ai-answer': isAiAnswer }">
+  <div class="note-detail" :class="{ 'is-ai-answer': fullPagePreview }">
     <!-- 顶部返回栏（参考 Gblox 帖子详情 appbar） -->
     <div class="appbar">
       <el-icon class="back" @click="goBack"><ArrowLeft /></el-icon>
@@ -35,7 +35,7 @@
 
     <div v-loading="loading" class="preview-body">
       <el-empty v-if="!loading && pages.length === 0" description="该笔记没有可预览的内容" />
-      <div v-else-if="currentPageData" class="page-content" :class="{ 'is-ai-answer': isAiAnswer }">
+      <div v-else-if="currentPageData" class="page-content" :class="{ 'is-ai-answer': fullPagePreview }">
         <!-- 页面总览（笔记截图） -->
         <div v-if="currentPageData.thumbnail" class="thumb-wrap">
           <el-image
@@ -156,6 +156,8 @@ const fileId = computed(() => String(route.params.fileId || ''))
 const fileName = computed(() => String(route.query.name || ''))
 /** AI 回答笔记标题以 Reply: 开头（兼容旧版 答：）；这类页面按宽度铺满，不按高度缩窄。 */
 const isAiAnswer = computed(() => /^(?:Reply:|答[：:])/i.test(fileName.value.trim()))
+const promotedAnswer = ref(false)
+const fullPagePreview = computed(() => isAiAnswer.value || promotedAnswer.value)
 
 const loading = ref(false)
 const exporting = ref(false)
@@ -234,6 +236,7 @@ async function loadResources() {
       const placeholder = pageData.thumbnail && /\/screenshot\.png(?:\?|$)/i.test(pageData.thumbnail.raw)
       if (index >= 0 && (isAiAnswer.value || placeholder)) {
         pageData.thumbnail = pageData.originals.splice(index, 1)[0]
+        promotedAnswer.value = true
       }
     }
   } catch (e: any) {
