@@ -14,12 +14,17 @@
     @keydown.up.prevent="nudge(1)"
     @keydown.home.prevent="update(min)"
     @keydown.end.prevent="update(max)"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerUp"
   >
-    <div class="mc-fill" :style="{ width: percent + '%' }"></div>
+    <div
+      ref="track"
+      class="mc-track"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+    >
+      <span class="mc-thumb" :style="{ left: percent + '%' }"></span>
+    </div>
     <span class="mc-value">{{ modelValue }}{{ unit }}</span>
   </div>
 </template>
@@ -45,6 +50,7 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
+const track = ref<HTMLElement | null>(null)
 let dragging = false
 
 const percent = computed(() => {
@@ -63,7 +69,7 @@ function nudge(direction: number) {
 }
 
 function setFromClientX(clientX: number) {
-  const element = root.value
+  const element = track.value
   if (!element) return
   const rect = element.getBoundingClientRect()
   if (rect.width <= 0) return
@@ -73,7 +79,8 @@ function setFromClientX(clientX: number) {
 
 function onPointerDown(event: PointerEvent) {
   dragging = true
-  root.value?.setPointerCapture(event.pointerId)
+  track.value?.setPointerCapture(event.pointerId)
+  root.value?.focus()
   setFromClientX(event.clientX)
 }
 
@@ -88,44 +95,44 @@ function onPointerUp() {
 
 <style scoped>
 .mc-slider {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  height: 34px;
-  box-sizing: border-box;
-  overflow: hidden;
-  border: 2px solid #171717;
-  border-radius: 2px;
-  background: #3d3d3d;
-  box-shadow: inset 2px 2px 0 #5c5c5c, inset -2px -2px 0 #252525;
-  cursor: pointer;
+  min-height: 32px;
   outline: none;
   user-select: none;
+}
+.mc-slider:focus-visible .mc-track {
+  box-shadow: 0 0 0 2px var(--el-color-primary-light-5);
+}
+.mc-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 8px;
+  margin: 0 9px;
+  border-radius: 999px;
+  background: var(--el-fill-color-dark);
+  cursor: pointer;
   touch-action: none;
 }
-.mc-slider:focus-visible {
-  border-color: var(--el-color-primary);
-  box-shadow: inset 2px 2px 0 #5c5c5c, inset -2px -2px 0 #252525, 0 0 0 2px var(--el-color-primary-light-5);
-}
-.mc-fill {
+.mc-thumb {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  background: linear-gradient(#86d46f, #4e9c3d);
-  box-shadow: inset 0 2px 0 #b8ef9f, inset 0 -2px 0 #2f6b27;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--el-color-primary);
+  border-radius: 4px;
+  background: var(--el-bg-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .mc-value {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  flex: 0 0 48px;
+  color: var(--el-text-color-regular);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-shadow: 1px 1px 0 #1d1d1d, -1px -1px 0 #1d1d1d;
-  pointer-events: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 </style>
