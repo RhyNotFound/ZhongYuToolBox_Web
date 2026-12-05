@@ -6,6 +6,8 @@ export type AnswerBrandPosition = 'bottom-right' | 'bottom-left' | 'top-right' |
 export interface AnswerTheme {
   showTitle: boolean
   title: string
+  fontFamily: string
+  titleBold: boolean
   titleAlign: AnswerAlign
   titleSize: number
   bodyAlign: AnswerAlign
@@ -21,6 +23,8 @@ export interface AnswerTheme {
 export const DEFAULT_ANSWER_THEME: Readonly<AnswerTheme> = Object.freeze({
   showTitle: false,
   title: '',
+  fontFamily: 'Microsoft YaHei',
+  titleBold: true,
   titleAlign: 'left',
   titleSize: 64,
   bodyAlign: 'left',
@@ -53,6 +57,10 @@ export function loadAnswerTheme(): AnswerTheme {
     return {
       showTitle: saved?.showTitle === true,
       title: typeof saved?.title === 'string' ? saved.title.slice(0, 80) : '',
+      fontFamily: typeof saved?.fontFamily === 'string' && saved.fontFamily.trim()
+        ? saved.fontFamily.trim().slice(0, 80)
+        : DEFAULT_ANSWER_THEME.fontFamily,
+      titleBold: saved?.titleBold !== false,
       titleAlign: ['left', 'center', 'right'].includes(saved?.titleAlign) ? saved.titleAlign : DEFAULT_ANSWER_THEME.titleAlign,
       titleSize: number(saved?.titleSize, DEFAULT_ANSWER_THEME.titleSize, 24, 120),
       bodyAlign: ['left', 'center', 'right'].includes(saved?.bodyAlign) ? saved.bodyAlign : DEFAULT_ANSWER_THEME.bodyAlign,
@@ -69,6 +77,11 @@ export function loadAnswerTheme(): AnswerTheme {
   } catch {
     return { ...DEFAULT_ANSWER_THEME }
   }
+}
+
+export function answerFontStack(fontFamily: string): string {
+  const family = String(fontFamily || '').replace(/["\\\r\n]/g, '').trim()
+  return `${family ? `"${family}", ` : ''}"Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
 }
 
 export function saveAnswerTheme(theme: AnswerTheme): void {

@@ -4,7 +4,7 @@
  */
 import type { PdfPageImage } from './pdf'
 import { answerPlainText } from './noteAssistant'
-import { loadAnswerTheme, type AnswerAlign, type AnswerBrandPosition, type AnswerTheme } from './answerTheme'
+import { answerFontStack, loadAnswerTheme, type AnswerAlign, type AnswerBrandPosition, type AnswerTheme } from './answerTheme'
 
 /** 回答页与笔记模板统一为 2200×1309，避免预览/页面按不同比例二次缩放。 */
 export const ANSWER_CANVAS = Object.freeze({ width: 2200, height: 1309 })
@@ -105,11 +105,11 @@ function drawAlignedLine(
 }
 
 function bodyFont(theme: AnswerTheme): string {
-  return `${theme.bodySize}px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
+  return `${theme.bodySize}px ${answerFontStack(theme.fontFamily)}`
 }
 
 function titleFont(theme: AnswerTheme): string {
-  return `600 ${theme.titleSize}px "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
+  return `${theme.titleBold ? 700 : 400} ${theme.titleSize}px ${answerFontStack(theme.fontFamily)}`
 }
 
 export async function renderAnswerImages(answer: string, fallbackTitle = ''): Promise<PdfPageImage[]> {

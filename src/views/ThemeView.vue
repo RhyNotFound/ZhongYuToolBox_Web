@@ -172,6 +172,24 @@
           </div>
         </el-form-item>
 
+        <div class="form-grid">
+          <el-form-item label="回复字体">
+            <el-select
+              v-model="answerTheme.fontFamily"
+              filterable
+              allow-create
+              default-first-option
+              :reserve-keyword="false"
+              placeholder="选择或输入字体名称"
+            >
+              <el-option v-for="option in fontOptions" :key="option.value" :label="option.label" :value="option.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="标题字重">
+            <el-switch v-model="answerTheme.titleBold" active-text="粗体" inactive-text="常规" />
+          </el-form-item>
+        </div>
+
         <div class="color-grid">
           <div class="color-field">
             <label class="field-label">回答页背景</label>
@@ -196,13 +214,13 @@
           <div
             v-if="answerTheme.showTitle"
             class="answer-preview-title"
-            :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px' }"
+            :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px', fontWeight: answerTheme.titleBold ? 700 : 400, fontFamily: answerTheme.fontFamily }"
           >
             {{ answerTheme.title || '示例标题' }}
           </div>
           <div
             class="answer-preview-body"
-            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.bodySize / 4 + 'px' }"
+            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.bodySize / 4 + 'px', fontFamily: answerTheme.fontFamily }"
           >
             示例回答正文：H₂SO₄ 与 x² 会按当前字号、对齐和颜色渲染。
           </div>
