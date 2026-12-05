@@ -1,4 +1,5 @@
 /** AI 回答图片的独立主题（不影响应用界面主题）。 */
+import { fontCssStack } from './themePalette'
 
 export type AnswerAlign = 'left' | 'center' | 'right'
 export type AnswerBrandPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'hidden'
@@ -6,7 +7,8 @@ export type AnswerBrandPosition = 'bottom-right' | 'bottom-left' | 'top-right' |
 export interface AnswerTheme {
   showTitle: boolean
   title: string
-  fontFamily: string
+  latinFont: string
+  cjkFont: string
   titleBold: boolean
   titleAlign: AnswerAlign
   titleSize: number
@@ -24,7 +26,8 @@ export interface AnswerTheme {
 export const DEFAULT_ANSWER_THEME: Readonly<AnswerTheme> = Object.freeze({
   showTitle: false,
   title: '',
-  fontFamily: 'Microsoft YaHei',
+  latinFont: 'Microsoft YaHei',
+  cjkFont: 'Microsoft YaHei',
   titleBold: true,
   titleAlign: 'left',
   titleSize: 64,
@@ -59,9 +62,16 @@ export function loadAnswerTheme(): AnswerTheme {
     return {
       showTitle: saved?.showTitle === true,
       title: typeof saved?.title === 'string' ? saved.title.slice(0, 80) : '',
-      fontFamily: typeof saved?.fontFamily === 'string' && saved.fontFamily.trim()
-        ? saved.fontFamily.trim().slice(0, 80)
-        : DEFAULT_ANSWER_THEME.fontFamily,
+      latinFont: typeof saved?.latinFont === 'string' && saved.latinFont.trim()
+        ? saved.latinFont.trim().slice(0, 80)
+        : typeof saved?.fontFamily === 'string' && saved.fontFamily.trim()
+          ? saved.fontFamily.trim().slice(0, 80)
+          : DEFAULT_ANSWER_THEME.latinFont,
+      cjkFont: typeof saved?.cjkFont === 'string' && saved.cjkFont.trim()
+        ? saved.cjkFont.trim().slice(0, 80)
+        : typeof saved?.fontFamily === 'string' && saved.fontFamily.trim()
+          ? saved.fontFamily.trim().slice(0, 80)
+          : DEFAULT_ANSWER_THEME.cjkFont,
       titleBold: saved?.titleBold !== false,
       titleAlign: ['left', 'center', 'right'].includes(saved?.titleAlign) ? saved.titleAlign : DEFAULT_ANSWER_THEME.titleAlign,
       titleSize: number(saved?.titleSize, DEFAULT_ANSWER_THEME.titleSize, 24, 120),
@@ -82,9 +92,9 @@ export function loadAnswerTheme(): AnswerTheme {
   }
 }
 
-export function answerFontStack(fontFamily: string): string {
-  const family = String(fontFamily || '').replace(/["\\\r\n]/g, '').trim()
-  return `${family ? `"${family}", ` : ''}"Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif`
+export function answerFontStack(latinFont: string, cjkFont = latinFont): string {
+  const clean = (value: string) => String(value || '').replace(/["\\\r\n]/g, '').trim()
+  return fontCssStack(clean(latinFont), clean(cjkFont))
 }
 
 export function saveAnswerTheme(theme: AnswerTheme): void {

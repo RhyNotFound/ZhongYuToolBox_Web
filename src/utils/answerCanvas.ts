@@ -105,15 +105,15 @@ function drawAlignedLine(
 }
 
 function bodyFont(theme: AnswerTheme, size = theme.bodySize): string {
-  return `${size}px ${answerFontStack(theme.fontFamily)}`
+  return `${size}px ${answerFontStack(theme.latinFont, theme.cjkFont)}`
 }
 
 function subheadingFont(theme: AnswerTheme): string {
-  return `600 ${theme.subheadingSize}px ${answerFontStack(theme.fontFamily)}`
+  return `600 ${theme.subheadingSize}px ${answerFontStack(theme.latinFont, theme.cjkFont)}`
 }
 
 function titleFont(theme: AnswerTheme): string {
-  return `${theme.titleBold ? 700 : 400} ${theme.titleSize}px ${answerFontStack(theme.fontFamily)}`
+  return `${theme.titleBold ? 700 : 400} ${theme.titleSize}px ${answerFontStack(theme.latinFont, theme.cjkFont)}`
 }
 
 export async function renderAnswerImages(answer: string, fallbackTitle = ''): Promise<PdfPageImage[]> {

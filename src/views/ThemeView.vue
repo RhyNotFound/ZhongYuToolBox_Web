@@ -166,11 +166,14 @@
         </div>
 
         <div class="form-grid">
-          <el-form-item label="页面标题">
-            <div class="row">
-              <el-switch v-model="answerTheme.showTitle" active-text="显示标题" />
-              <el-input v-model="answerTheme.title" maxlength="80" placeholder="留空时使用提问文字" />
-            </div>
+          <el-form-item>
+            <template #label>
+              <span class="label-with-switch">
+                页面标题
+                <el-switch v-model="answerTheme.showTitle" size="small" aria-label="显示回答页标题" />
+              </span>
+            </template>
+            <el-input v-model="answerTheme.title" maxlength="80" placeholder="留空时使用提问文字" />
           </el-form-item>
           <el-form-item label="左右留白">
             <MinecraftSlider v-model="answerTheme.paddingX" :min="0" :max="400" :step="10" unit="px" />
@@ -178,14 +181,26 @@
         </div>
 
         <div class="form-grid">
-          <el-form-item label="回复字体">
+          <el-form-item label="英文回复字体">
             <el-select
-              v-model="answerTheme.fontFamily"
+              v-model="answerTheme.latinFont"
               filterable
               allow-create
               default-first-option
               :reserve-keyword="false"
-              placeholder="选择或输入字体名称"
+              placeholder="选择或输入英文字体"
+            >
+              <el-option v-for="option in fontOptions" :key="option.value" :label="option.label" :value="option.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="中文回复字体">
+            <el-select
+              v-model="answerTheme.cjkFont"
+              filterable
+              allow-create
+              default-first-option
+              :reserve-keyword="false"
+              placeholder="选择或输入中文字体"
             >
               <el-option v-for="option in fontOptions" :key="option.value" :label="option.label" :value="option.value" />
             </el-select>
@@ -219,19 +234,19 @@
           <div
             v-if="answerTheme.showTitle"
             class="answer-preview-title"
-            :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px', fontWeight: answerTheme.titleBold ? 700 : 400, fontFamily: answerTheme.fontFamily }"
+            :style="{ textAlign: answerTheme.titleAlign, fontSize: answerTheme.titleSize / 4 + 'px', fontWeight: answerTheme.titleBold ? 700 : 400, fontFamily: fontCssStack(answerTheme.latinFont, answerTheme.cjkFont) }"
           >
             {{ answerTheme.title || '示例标题' }}
           </div>
           <div
             class="answer-preview-subheading"
-            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.subheadingSize / 4 + 'px', fontFamily: answerTheme.fontFamily }"
+            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.subheadingSize / 4 + 'px', fontFamily: fontCssStack(answerTheme.latinFont, answerTheme.cjkFont) }"
           >
             小标题示例
           </div>
           <div
             class="answer-preview-body"
-            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.bodySize / 4 + 'px', fontFamily: answerTheme.fontFamily }"
+            :style="{ textAlign: answerTheme.bodyAlign, fontSize: answerTheme.bodySize / 4 + 'px', fontFamily: fontCssStack(answerTheme.latinFont, answerTheme.cjkFont) }"
           >
             示例回答正文：H₂SO₄ 与 x² 会按当前字号、对齐和颜色渲染。
           </div>
@@ -677,6 +692,11 @@ onMounted(() => {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
   overflow: hidden;
+}
+.label-with-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .answer-preview-title {
   font-weight: 600;
