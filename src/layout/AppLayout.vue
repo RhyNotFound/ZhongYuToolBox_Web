@@ -15,9 +15,6 @@
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item :icon="User" command="user">个人中心</el-dropdown-item>
-              <el-dropdown-item v-if="isWindowsEdition" divided command="theme-light">浅色外观 {{ themeMode === 'light' ? '✓' : '' }}</el-dropdown-item>
-              <el-dropdown-item v-if="isWindowsEdition" command="theme-dark">深色外观 {{ themeMode === 'dark' ? '✓' : '' }}</el-dropdown-item>
-              <el-dropdown-item v-if="isWindowsEdition" command="theme-system">跟随系统 {{ themeMode === 'system' ? '✓' : '' }}</el-dropdown-item>
               <el-dropdown-item v-if="isWindowsEdition" :icon="Brush" divided command="theme-custom">自定义主题</el-dropdown-item>
               <el-dropdown-item :icon="SwitchButton" command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
@@ -48,12 +45,7 @@
           </el-icon></el-button>
           <span class="header-title">中育工具箱</span>
           <div class="header-right">
-            <el-button v-if="isWindowsEdition" text :icon="Brush" class="theme-custom-btn" aria-label="自定义主题" title="自定义主题" @click="router.push('/theme')" />
-            <el-select v-if="isWindowsEdition" v-model="themeMode" aria-label="外观模式" class="theme-select" @change="setThemeMode">
-              <el-option label="浅色" value="light" />
-              <el-option label="深色" value="dark" />
-              <el-option label="跟随系统" value="system" />
-            </el-select>
+            <el-button v-if="isWindowsEdition" text :icon="Brush" class="theme-custom-btn" aria-label="自定义主题" title="自定义主题" @click="router.push('/theme')">自定义主题</el-button>
             <el-tag v-if="proxyLocal" type="success" size="small" effect="dark">本地加速已启用</el-tag>
             <el-button text :icon="User" @click="goLogin">
               {{ auth.isLoggedIn ? auth.userName : '未登录' }}
@@ -125,7 +117,6 @@ import { startProxyPolling, stopProxyPolling, getProxyBaseUrl } from '@/utils/pr
 import { useIsMobile } from '@/composables/useIsMobile'
 import { PLATFORM, IS_AOKI } from '@/config'
 import { EDITION } from '@/config/edition'
-import { themeMode, setThemeMode } from '@/composables/useTheme'
 
 const route = useRoute()
 const router = useRouter()
@@ -182,7 +173,6 @@ function goLogin() {
 }
 function onMobileCommand(cmd: string) {
   if (cmd === 'theme-custom') { router.push('/theme'); return }
-  if (cmd.startsWith('theme-')) { setThemeMode(cmd.slice(6) as 'light' | 'dark' | 'system'); return }
   if (cmd === 'user') {
     router.push('/login')
   } else if (cmd === 'logout') {
